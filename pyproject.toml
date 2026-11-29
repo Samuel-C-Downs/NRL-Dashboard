@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nrl-dashboard"
+version = "0.1.0"
+description = "Scrape, model and visualise NRL rugby league history"
+requires-python = ">=3.11"
+
+dependencies = [
+    "requests>=2.31",
+    "beautifulsoup4>=4.12",
+    "lxml>=5.0",
+    "pandas>=2.2",
+    "pyarrow>=15.0",
+    "duckdb>=0.10",
+]
+
+[project.optional-dependencies]
+# Only needed to run the dashboard, not the pipeline.
+app = [
+    "streamlit>=1.33",
+    "plotly>=5.20",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.4",
+]
+
+[project.scripts]
+# Enables `nrl fetch` as well as `python -m nrl fetch` once __main__.py exists.
+nrl = "nrl.__main__:main"
+
+# --------------------------------------------------------------------------
+# src layout: tells setuptools that packages live under src/, not the root.
+# This is what makes `import nrl` work after `pip install -e .`
+# --------------------------------------------------------------------------
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
