@@ -1,0 +1,1350 @@
+{
+  "generated": "2026-11-29",
+  "count": 121,
+  "year_range": [
+    1908,
+    2027
+  ],
+  "gaps": [],
+  "split_years": {
+    "1997": [
+      "arl-1997",
+      "super-league-1997"
+    ]
+  },
+  "seasons": [
+    {
+      "slug": "nswrfl-1908",
+      "year": 1908,
+      "prefix": "nswrfl",
+      "title": "1908  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1909"
+      ]
+    },
+    {
+      "slug": "nswrfl-1909",
+      "year": 1909,
+      "prefix": "nswrfl",
+      "title": "1909  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1908",
+        "nswrfl-1910"
+      ]
+    },
+    {
+      "slug": "nswrfl-1910",
+      "year": 1910,
+      "prefix": "nswrfl",
+      "title": "1910  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1909",
+        "nswrfl-1911"
+      ]
+    },
+    {
+      "slug": "nswrfl-1911",
+      "year": 1911,
+      "prefix": "nswrfl",
+      "title": "1911  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1910",
+        "nswrfl-1912"
+      ]
+    },
+    {
+      "slug": "nswrfl-1912",
+      "year": 1912,
+      "prefix": "nswrfl",
+      "title": "1912  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1911",
+        "nswrfl-1913"
+      ]
+    },
+    {
+      "slug": "nswrfl-1913",
+      "year": 1913,
+      "prefix": "nswrfl",
+      "title": "1913  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1912",
+        "nswrfl-1914"
+      ]
+    },
+    {
+      "slug": "nswrfl-1914",
+      "year": 1914,
+      "prefix": "nswrfl",
+      "title": "1914  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1913",
+        "nswrfl-1915"
+      ]
+    },
+    {
+      "slug": "nswrfl-1915",
+      "year": 1915,
+      "prefix": "nswrfl",
+      "title": "1915  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1914",
+        "nswrfl-1916"
+      ]
+    },
+    {
+      "slug": "nswrfl-1916",
+      "year": 1916,
+      "prefix": "nswrfl",
+      "title": "1916  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1915",
+        "nswrfl-1917"
+      ]
+    },
+    {
+      "slug": "nswrfl-1917",
+      "year": 1917,
+      "prefix": "nswrfl",
+      "title": "1917  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1916",
+        "nswrfl-1918"
+      ]
+    },
+    {
+      "slug": "nswrfl-1918",
+      "year": 1918,
+      "prefix": "nswrfl",
+      "title": "1918  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1917",
+        "nswrfl-1919"
+      ]
+    },
+    {
+      "slug": "nswrfl-1919",
+      "year": 1919,
+      "prefix": "nswrfl",
+      "title": "1919  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1918",
+        "nswrfl-1920"
+      ]
+    },
+    {
+      "slug": "nswrfl-1920",
+      "year": 1920,
+      "prefix": "nswrfl",
+      "title": "1920  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1919",
+        "nswrfl-1921"
+      ]
+    },
+    {
+      "slug": "nswrfl-1921",
+      "year": 1921,
+      "prefix": "nswrfl",
+      "title": "1921  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1920",
+        "nswrfl-1922"
+      ]
+    },
+    {
+      "slug": "nswrfl-1922",
+      "year": 1922,
+      "prefix": "nswrfl",
+      "title": "1922  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1921",
+        "nswrfl-1923"
+      ]
+    },
+    {
+      "slug": "nswrfl-1923",
+      "year": 1923,
+      "prefix": "nswrfl",
+      "title": "1923  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1922",
+        "nswrfl-1924"
+      ]
+    },
+    {
+      "slug": "nswrfl-1924",
+      "year": 1924,
+      "prefix": "nswrfl",
+      "title": "1924  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1923",
+        "nswrfl-1925"
+      ]
+    },
+    {
+      "slug": "nswrfl-1925",
+      "year": 1925,
+      "prefix": "nswrfl",
+      "title": "1925  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1924",
+        "nswrfl-1926"
+      ]
+    },
+    {
+      "slug": "nswrfl-1926",
+      "year": 1926,
+      "prefix": "nswrfl",
+      "title": "1926  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1925",
+        "nswrfl-1927"
+      ]
+    },
+    {
+      "slug": "nswrfl-1927",
+      "year": 1927,
+      "prefix": "nswrfl",
+      "title": "1927  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1926",
+        "nswrfl-1928"
+      ]
+    },
+    {
+      "slug": "nswrfl-1928",
+      "year": 1928,
+      "prefix": "nswrfl",
+      "title": "1928  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1927",
+        "nswrfl-1929"
+      ]
+    },
+    {
+      "slug": "nswrfl-1929",
+      "year": 1929,
+      "prefix": "nswrfl",
+      "title": "1929  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1928",
+        "nswrfl-1930"
+      ]
+    },
+    {
+      "slug": "nswrfl-1930",
+      "year": 1930,
+      "prefix": "nswrfl",
+      "title": "1930  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1929",
+        "nswrfl-1931"
+      ]
+    },
+    {
+      "slug": "nswrfl-1931",
+      "year": 1931,
+      "prefix": "nswrfl",
+      "title": "1931  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1930",
+        "nswrfl-1932"
+      ]
+    },
+    {
+      "slug": "nswrfl-1932",
+      "year": 1932,
+      "prefix": "nswrfl",
+      "title": "1932  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1931",
+        "nswrfl-1933"
+      ]
+    },
+    {
+      "slug": "nswrfl-1933",
+      "year": 1933,
+      "prefix": "nswrfl",
+      "title": "1933  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1932",
+        "nswrfl-1934"
+      ]
+    },
+    {
+      "slug": "nswrfl-1934",
+      "year": 1934,
+      "prefix": "nswrfl",
+      "title": "1934  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1933",
+        "nswrfl-1935"
+      ]
+    },
+    {
+      "slug": "nswrfl-1935",
+      "year": 1935,
+      "prefix": "nswrfl",
+      "title": "1935  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1934",
+        "nswrfl-1936"
+      ]
+    },
+    {
+      "slug": "nswrfl-1936",
+      "year": 1936,
+      "prefix": "nswrfl",
+      "title": "1936  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1935",
+        "nswrfl-1937"
+      ]
+    },
+    {
+      "slug": "nswrfl-1937",
+      "year": 1937,
+      "prefix": "nswrfl",
+      "title": "1937  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1936",
+        "nswrfl-1938"
+      ]
+    },
+    {
+      "slug": "nswrfl-1938",
+      "year": 1938,
+      "prefix": "nswrfl",
+      "title": "1938  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1937",
+        "nswrfl-1939"
+      ]
+    },
+    {
+      "slug": "nswrfl-1939",
+      "year": 1939,
+      "prefix": "nswrfl",
+      "title": "1939  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1938",
+        "nswrfl-1940"
+      ]
+    },
+    {
+      "slug": "nswrfl-1940",
+      "year": 1940,
+      "prefix": "nswrfl",
+      "title": "1940  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1939",
+        "nswrfl-1941"
+      ]
+    },
+    {
+      "slug": "nswrfl-1941",
+      "year": 1941,
+      "prefix": "nswrfl",
+      "title": "1941  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1940",
+        "nswrfl-1942"
+      ]
+    },
+    {
+      "slug": "nswrfl-1942",
+      "year": 1942,
+      "prefix": "nswrfl",
+      "title": "1942  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1941",
+        "nswrfl-1943"
+      ]
+    },
+    {
+      "slug": "nswrfl-1943",
+      "year": 1943,
+      "prefix": "nswrfl",
+      "title": "1943  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1942",
+        "nswrfl-1944"
+      ]
+    },
+    {
+      "slug": "nswrfl-1944",
+      "year": 1944,
+      "prefix": "nswrfl",
+      "title": "1944  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1943",
+        "nswrfl-1945"
+      ]
+    },
+    {
+      "slug": "nswrfl-1945",
+      "year": 1945,
+      "prefix": "nswrfl",
+      "title": "1945  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1944",
+        "nswrfl-1946"
+      ]
+    },
+    {
+      "slug": "nswrfl-1946",
+      "year": 1946,
+      "prefix": "nswrfl",
+      "title": "1946  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1945",
+        "nswrfl-1947"
+      ]
+    },
+    {
+      "slug": "nswrfl-1947",
+      "year": 1947,
+      "prefix": "nswrfl",
+      "title": "1947  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1946",
+        "nswrfl-1948"
+      ]
+    },
+    {
+      "slug": "nswrfl-1948",
+      "year": 1948,
+      "prefix": "nswrfl",
+      "title": "1948  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1947",
+        "nswrfl-1949"
+      ]
+    },
+    {
+      "slug": "nswrfl-1949",
+      "year": 1949,
+      "prefix": "nswrfl",
+      "title": "1949  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1948",
+        "nswrfl-1950"
+      ]
+    },
+    {
+      "slug": "nswrfl-1950",
+      "year": 1950,
+      "prefix": "nswrfl",
+      "title": "1950  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1949",
+        "nswrfl-1951"
+      ]
+    },
+    {
+      "slug": "nswrfl-1951",
+      "year": 1951,
+      "prefix": "nswrfl",
+      "title": "1951  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1950",
+        "nswrfl-1952"
+      ]
+    },
+    {
+      "slug": "nswrfl-1952",
+      "year": 1952,
+      "prefix": "nswrfl",
+      "title": "1952  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1951",
+        "nswrfl-1953"
+      ]
+    },
+    {
+      "slug": "nswrfl-1953",
+      "year": 1953,
+      "prefix": "nswrfl",
+      "title": "1953  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1952",
+        "nswrfl-1954"
+      ]
+    },
+    {
+      "slug": "nswrfl-1954",
+      "year": 1954,
+      "prefix": "nswrfl",
+      "title": "1954  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1953",
+        "nswrfl-1955"
+      ]
+    },
+    {
+      "slug": "nswrfl-1955",
+      "year": 1955,
+      "prefix": "nswrfl",
+      "title": "1955  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1954",
+        "nswrfl-1956"
+      ]
+    },
+    {
+      "slug": "nswrfl-1956",
+      "year": 1956,
+      "prefix": "nswrfl",
+      "title": "1956  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1955",
+        "nswrfl-1957"
+      ]
+    },
+    {
+      "slug": "nswrfl-1957",
+      "year": 1957,
+      "prefix": "nswrfl",
+      "title": "1957  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1956",
+        "nswrfl-1958"
+      ]
+    },
+    {
+      "slug": "nswrfl-1958",
+      "year": 1958,
+      "prefix": "nswrfl",
+      "title": "1958  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1957",
+        "nswrfl-1959"
+      ]
+    },
+    {
+      "slug": "nswrfl-1959",
+      "year": 1959,
+      "prefix": "nswrfl",
+      "title": "1959  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1958",
+        "nswrfl-1960"
+      ]
+    },
+    {
+      "slug": "nswrfl-1960",
+      "year": 1960,
+      "prefix": "nswrfl",
+      "title": "1960  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1959",
+        "nswrfl-1961"
+      ]
+    },
+    {
+      "slug": "nswrfl-1961",
+      "year": 1961,
+      "prefix": "nswrfl",
+      "title": "1961  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1960",
+        "nswrfl-1962"
+      ]
+    },
+    {
+      "slug": "nswrfl-1962",
+      "year": 1962,
+      "prefix": "nswrfl",
+      "title": "1962  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1961",
+        "nswrfl-1963"
+      ]
+    },
+    {
+      "slug": "nswrfl-1963",
+      "year": 1963,
+      "prefix": "nswrfl",
+      "title": "1963  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1962",
+        "nswrfl-1964"
+      ]
+    },
+    {
+      "slug": "nswrfl-1964",
+      "year": 1964,
+      "prefix": "nswrfl",
+      "title": "1964  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1963",
+        "nswrfl-1965"
+      ]
+    },
+    {
+      "slug": "nswrfl-1965",
+      "year": 1965,
+      "prefix": "nswrfl",
+      "title": "1965  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1964",
+        "nswrfl-1966"
+      ]
+    },
+    {
+      "slug": "nswrfl-1966",
+      "year": 1966,
+      "prefix": "nswrfl",
+      "title": "1966  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1965",
+        "nswrfl-1967"
+      ]
+    },
+    {
+      "slug": "nswrfl-1967",
+      "year": 1967,
+      "prefix": "nswrfl",
+      "title": "1967  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1966",
+        "nswrfl-1968"
+      ]
+    },
+    {
+      "slug": "nswrfl-1968",
+      "year": 1968,
+      "prefix": "nswrfl",
+      "title": "1968  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1967",
+        "nswrfl-1969"
+      ]
+    },
+    {
+      "slug": "nswrfl-1969",
+      "year": 1969,
+      "prefix": "nswrfl",
+      "title": "1969  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1968",
+        "nswrfl-1970"
+      ]
+    },
+    {
+      "slug": "nswrfl-1970",
+      "year": 1970,
+      "prefix": "nswrfl",
+      "title": "1970  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1969",
+        "nswrfl-1971"
+      ]
+    },
+    {
+      "slug": "nswrfl-1971",
+      "year": 1971,
+      "prefix": "nswrfl",
+      "title": "1971  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1970",
+        "nswrfl-1972"
+      ]
+    },
+    {
+      "slug": "nswrfl-1972",
+      "year": 1972,
+      "prefix": "nswrfl",
+      "title": "1972  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1971",
+        "nswrfl-1973"
+      ]
+    },
+    {
+      "slug": "nswrfl-1973",
+      "year": 1973,
+      "prefix": "nswrfl",
+      "title": "1973  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1972",
+        "nswrfl-1974"
+      ]
+    },
+    {
+      "slug": "nswrfl-1974",
+      "year": 1974,
+      "prefix": "nswrfl",
+      "title": "1974  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1973",
+        "nswrfl-1975"
+      ]
+    },
+    {
+      "slug": "nswrfl-1975",
+      "year": 1975,
+      "prefix": "nswrfl",
+      "title": "1975  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1974",
+        "nswrfl-1976"
+      ]
+    },
+    {
+      "slug": "nswrfl-1976",
+      "year": 1976,
+      "prefix": "nswrfl",
+      "title": "1976  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1975",
+        "nswrfl-1977"
+      ]
+    },
+    {
+      "slug": "nswrfl-1977",
+      "year": 1977,
+      "prefix": "nswrfl",
+      "title": "1977  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1976",
+        "nswrfl-1978"
+      ]
+    },
+    {
+      "slug": "nswrfl-1978",
+      "year": 1978,
+      "prefix": "nswrfl",
+      "title": "1978  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1977",
+        "nswrfl-1979"
+      ]
+    },
+    {
+      "slug": "nswrfl-1979",
+      "year": 1979,
+      "prefix": "nswrfl",
+      "title": "1979  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1978",
+        "nswrfl-1980"
+      ]
+    },
+    {
+      "slug": "nswrfl-1980",
+      "year": 1980,
+      "prefix": "nswrfl",
+      "title": "1980  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1979",
+        "nswrfl-1981"
+      ]
+    },
+    {
+      "slug": "nswrfl-1981",
+      "year": 1981,
+      "prefix": "nswrfl",
+      "title": "1981  NSWRFL",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1980",
+        "nswrfl-1982"
+      ]
+    },
+    {
+      "slug": "nswrfl-1982",
+      "year": 1982,
+      "prefix": "nswrfl",
+      "title": "1982 NSWRFL Winfield Cup",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1981",
+        "nswrfl-1983"
+      ]
+    },
+    {
+      "slug": "nswrfl-1983",
+      "year": 1983,
+      "prefix": "nswrfl",
+      "title": "1983 NSWRFL Winfield Cup",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1982",
+        "nswrl-1984"
+      ]
+    },
+    {
+      "slug": "nswrl-1984",
+      "year": 1984,
+      "prefix": "nswrl",
+      "title": "1984 NSWRL Winfield Cup",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrfl-1983",
+        "nswrl-1985"
+      ]
+    },
+    {
+      "slug": "nswrl-1985",
+      "year": 1985,
+      "prefix": "nswrl",
+      "title": "1985 NSWRL Winfield Cup",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrl-1984",
+        "nswrl-1986"
+      ]
+    },
+    {
+      "slug": "nswrl-1986",
+      "year": 1986,
+      "prefix": "nswrl",
+      "title": "1986 NSWRL Winfield Cup",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrl-1985",
+        "nswrl-1987"
+      ]
+    },
+    {
+      "slug": "nswrl-1987",
+      "year": 1987,
+      "prefix": "nswrl",
+      "title": "1987 NSWRL Winfield Cup",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrl-1986",
+        "nswrl-1988"
+      ]
+    },
+    {
+      "slug": "nswrl-1988",
+      "year": 1988,
+      "prefix": "nswrl",
+      "title": "1988 NSWRL Winfield Cup",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrl-1987",
+        "nswrl-1989"
+      ]
+    },
+    {
+      "slug": "nswrl-1989",
+      "year": 1989,
+      "prefix": "nswrl",
+      "title": "1989 NSWRL Winfield Cup",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrl-1988",
+        "nswrl-1990"
+      ]
+    },
+    {
+      "slug": "nswrl-1990",
+      "year": 1990,
+      "prefix": "nswrl",
+      "title": "1990 NSWRL Winfield Cup",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrl-1989",
+        "nswrl-1991"
+      ]
+    },
+    {
+      "slug": "nswrl-1991",
+      "year": 1991,
+      "prefix": "nswrl",
+      "title": "1991 NSWRL Winfield Cup",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrl-1990",
+        "nswrl-1992"
+      ]
+    },
+    {
+      "slug": "nswrl-1992",
+      "year": 1992,
+      "prefix": "nswrl",
+      "title": "1992 NSWRL Winfield Cup",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrl-1991",
+        "nswrl-1993"
+      ]
+    },
+    {
+      "slug": "nswrl-1993",
+      "year": 1993,
+      "prefix": "nswrl",
+      "title": "1993 NSWRL Winfield Cup",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nswrl-1992",
+        "nswrl-1994"
+      ]
+    },
+    {
+      "slug": "nswrl-1994",
+      "year": 1994,
+      "prefix": "nswrl",
+      "title": "1994 NSWRL Winfield Cup",
+      "discovered_via": "chain",
+      "neighbours": [
+        "arl-1995",
+        "nswrl-1993"
+      ]
+    },
+    {
+      "slug": "arl-1995",
+      "year": 1995,
+      "prefix": "arl",
+      "title": "1995 ARL Winfield Cup",
+      "discovered_via": "chain",
+      "neighbours": [
+        "arl-1996",
+        "nswrl-1994"
+      ]
+    },
+    {
+      "slug": "arl-1996",
+      "year": 1996,
+      "prefix": "arl",
+      "title": "1996 ARL Optus Cup",
+      "discovered_via": "chain",
+      "neighbours": [
+        "arl-1995",
+        "arl-1997",
+        "super-league-1997"
+      ]
+    },
+    {
+      "slug": "arl-1997",
+      "year": 1997,
+      "prefix": "arl",
+      "title": "1997 ARL Optus Cup",
+      "discovered_via": "chain",
+      "neighbours": [
+        "arl-1996",
+        "nrl-1998",
+        "super-league-1997"
+      ]
+    },
+    {
+      "slug": "super-league-1997",
+      "year": 1997,
+      "prefix": "super-league",
+      "title": "1997 Super League Telstra Cup",
+      "discovered_via": "fork-seed",
+      "neighbours": [
+        "arl-1996",
+        "arl-1997",
+        "nrl-1998"
+      ]
+    },
+    {
+      "slug": "nrl-1998",
+      "year": 1998,
+      "prefix": "nrl",
+      "title": "1998  NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "arl-1997",
+        "nrl-1999",
+        "super-league-1997"
+      ]
+    },
+    {
+      "slug": "nrl-1999",
+      "year": 1999,
+      "prefix": "nrl",
+      "title": "1999  NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-1998",
+        "nrl-2000"
+      ]
+    },
+    {
+      "slug": "nrl-2000",
+      "year": 2000,
+      "prefix": "nrl",
+      "title": "2000 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-1999",
+        "nrl-2001"
+      ]
+    },
+    {
+      "slug": "nrl-2001",
+      "year": 2001,
+      "prefix": "nrl",
+      "title": "2001 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2000",
+        "nrl-2002"
+      ]
+    },
+    {
+      "slug": "nrl-2002",
+      "year": 2002,
+      "prefix": "nrl",
+      "title": "2002 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2001",
+        "nrl-2003"
+      ]
+    },
+    {
+      "slug": "nrl-2003",
+      "year": 2003,
+      "prefix": "nrl",
+      "title": "2003 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2002",
+        "nrl-2004"
+      ]
+    },
+    {
+      "slug": "nrl-2004",
+      "year": 2004,
+      "prefix": "nrl",
+      "title": "2004 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2003",
+        "nrl-2005"
+      ]
+    },
+    {
+      "slug": "nrl-2005",
+      "year": 2005,
+      "prefix": "nrl",
+      "title": "2005 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2004",
+        "nrl-2006"
+      ]
+    },
+    {
+      "slug": "nrl-2006",
+      "year": 2006,
+      "prefix": "nrl",
+      "title": "2006 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2005",
+        "nrl-2007"
+      ]
+    },
+    {
+      "slug": "nrl-2007",
+      "year": 2007,
+      "prefix": "nrl",
+      "title": "2007 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2006",
+        "nrl-2008"
+      ]
+    },
+    {
+      "slug": "nrl-2008",
+      "year": 2008,
+      "prefix": "nrl",
+      "title": "2008 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2007",
+        "nrl-2009"
+      ]
+    },
+    {
+      "slug": "nrl-2009",
+      "year": 2009,
+      "prefix": "nrl",
+      "title": "2009 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2008",
+        "nrl-2010"
+      ]
+    },
+    {
+      "slug": "nrl-2010",
+      "year": 2010,
+      "prefix": "nrl",
+      "title": "2010 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2009",
+        "nrl-2011"
+      ]
+    },
+    {
+      "slug": "nrl-2011",
+      "year": 2011,
+      "prefix": "nrl",
+      "title": "2011 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2010",
+        "nrl-2012"
+      ]
+    },
+    {
+      "slug": "nrl-2012",
+      "year": 2012,
+      "prefix": "nrl",
+      "title": "2012 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2011",
+        "nrl-2013"
+      ]
+    },
+    {
+      "slug": "nrl-2013",
+      "year": 2013,
+      "prefix": "nrl",
+      "title": "2013 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2012",
+        "nrl-2014"
+      ]
+    },
+    {
+      "slug": "nrl-2014",
+      "year": 2014,
+      "prefix": "nrl",
+      "title": "2014 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2013",
+        "nrl-2015"
+      ]
+    },
+    {
+      "slug": "nrl-2015",
+      "year": 2015,
+      "prefix": "nrl",
+      "title": "2015 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2014",
+        "nrl-2016"
+      ]
+    },
+    {
+      "slug": "nrl-2016",
+      "year": 2016,
+      "prefix": "nrl",
+      "title": "2016 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2015",
+        "nrl-2017"
+      ]
+    },
+    {
+      "slug": "nrl-2017",
+      "year": 2017,
+      "prefix": "nrl",
+      "title": "2017 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2016",
+        "nrl-2018"
+      ]
+    },
+    {
+      "slug": "nrl-2018",
+      "year": 2018,
+      "prefix": "nrl",
+      "title": "2018 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2017",
+        "nrl-2019"
+      ]
+    },
+    {
+      "slug": "nrl-2019",
+      "year": 2019,
+      "prefix": "nrl",
+      "title": "2019 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2018",
+        "nrl-2020"
+      ]
+    },
+    {
+      "slug": "nrl-2020",
+      "year": 2020,
+      "prefix": "nrl",
+      "title": "2020 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2019",
+        "nrl-2021"
+      ]
+    },
+    {
+      "slug": "nrl-2021",
+      "year": 2021,
+      "prefix": "nrl",
+      "title": "2021 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2020",
+        "nrl-2022"
+      ]
+    },
+    {
+      "slug": "nrl-2022",
+      "year": 2022,
+      "prefix": "nrl",
+      "title": "2022 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2021",
+        "nrl-2023"
+      ]
+    },
+    {
+      "slug": "nrl-2023",
+      "year": 2023,
+      "prefix": "nrl",
+      "title": "2023 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2022",
+        "nrl-2024"
+      ]
+    },
+    {
+      "slug": "nrl-2024",
+      "year": 2024,
+      "prefix": "nrl",
+      "title": "2024 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2023",
+        "nrl-2025"
+      ]
+    },
+    {
+      "slug": "nrl-2025",
+      "year": 2025,
+      "prefix": "nrl",
+      "title": "2025 Telstra NRL Premiership",
+      "discovered_via": "seed",
+      "neighbours": [
+        "nrl-2024",
+        "nrl-2026"
+      ]
+    },
+    {
+      "slug": "nrl-2026",
+      "year": 2026,
+      "prefix": "nrl",
+      "title": "2026 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2025",
+        "nrl-2027"
+      ]
+    },
+    {
+      "slug": "nrl-2027",
+      "year": 2027,
+      "prefix": "nrl",
+      "title": "2027 Telstra NRL Premiership",
+      "discovered_via": "chain",
+      "neighbours": [
+        "nrl-2026"
+      ]
+    }
+  ]
+}
