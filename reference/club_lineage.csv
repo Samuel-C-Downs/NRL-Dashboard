@@ -1,0 +1,9 @@
+from_club_id,to_club_id,year,relation,inherits_history,note
+balmain,wests-tigers,2000,merged_into,no,"Decided: Wests Tigers is a new club. Balmain's record stays with Balmain."
+western-suburbs,wests-tigers,2000,merged_into,no,"Decided: Wests Tigers is a new club. Western Suburbs' record stays with Western Suburbs."
+st-george,st-george-illawarra,1999,merged_into,yes,"Decided: the Dragons are treated as a continuation."
+illawarra,st-george-illawarra,1999,merged_into,yes,"Decided: continuation includes Illawarra. Flip to no if only St George should carry through."
+north-sydney,northern-eagles,2000,participated_in,no,"Decided: Northern Eagles is a distinct three-year entity."
+manly-warringah,northern-eagles,2000,participated_in,no,"Decided: Manly's history does not flow through the venture."
+northern-eagles,manly-warringah,2003,dissolved_to,no,"Manly resumed its own identity; North Sydney did not return."
+north-sydney,perth-bears,2027,name_reused,no,"Decided: a new club using an old name, not a revival."

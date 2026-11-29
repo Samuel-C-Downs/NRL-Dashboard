@@ -59,10 +59,18 @@ def main() -> None:
         text = " | ".join(c.get_text(strip=True) for c in row.find_all(["td", "th"]))
         print(f"  {flag}  {text[:150]}")
 
-    print("\n--- raw markup, first 3 rows ---")
-    for row in target.find_all("tr")[:3]:
-        print("  " + row.prettify().replace("\n", "\n  ")[:900].rstrip())
+    print("\n--- raw markup: first 2 rows containing a /matches/ link ---")
+    shown = 0
+    for row in target.find_all("tr"):
+        if row.select_one('a[href^="/matches/"]') is None:
+            continue
+        print("  " + row.prettify().replace("\n", "\n  ")[:2200].rstrip())
         print()
+        shown += 1
+        if shown == 2:
+            break
+    if shown == 0:
+        print("  (no row contains a /matches/ link)")
 
 
 if __name__ == "__main__":

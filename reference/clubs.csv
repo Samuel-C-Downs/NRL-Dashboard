@@ -1,0 +1,36 @@
+club_id,club_name,short_name,status,lineage_note
+balmain,Balmain Tigers,Balmain,merged,Merged into Wests Tigers for 2000
+western-suburbs,Western Suburbs Magpies,Wests,merged,Merged into Wests Tigers for 2000
+wests-tigers,Wests Tigers,Wests Tigers,active,Joint venture: Balmain + Western Suburbs
+south-sydney,South Sydney Rabbitohs,Souths,active,"Excluded 2000-2001, reinstated 2002"
+eastern-suburbs,Sydney Roosters,Roosters,active,Eastern Suburbs -> Sydney City -> Sydney Roosters
+newtown,Newtown Jets,Newtown,defunct,Left the premiership after 1983
+north-sydney,North Sydney Bears,Norths,merged,Merged into Northern Eagles for 2000
+glebe,Glebe,Glebe,defunct,Excluded after 1929
+cumberland,Cumberland,Cumberland,defunct,1908 only
+newcastle-1908,Newcastle (1908),Newcastle,defunct,"Foundation-era side, unrelated to the Knights"
+annandale,Annandale,Annandale,defunct,
+university,University,University,defunct,
+st-george,St George Dragons,St George,merged,Merged into St George Illawarra for 1999
+illawarra,Illawarra Steelers,Illawarra,merged,Merged into St George Illawarra for 1999
+st-george-illawarra,St George Illawarra Dragons,Dragons,active,Joint venture: St George + Illawarra
+canterbury-bankstown,Canterbury-Bankstown Bulldogs,Bulldogs,active,Six slug variants across its history
+manly-warringah,Manly-Warringah Sea Eagles,Manly,active,Absent 2000-2002 via Northern Eagles
+parramatta,Parramatta Eels,Parramatta,active,
+cronulla,Cronulla-Sutherland Sharks,Cronulla,active,
+penrith,Penrith Panthers,Penrith,active,
+canberra,Canberra Raiders,Canberra,active,
+brisbane,Brisbane Broncos,Brisbane,active,
+newcastle-knights,Newcastle Knights,Newcastle,active,Admitted 1988; unrelated to 1908 Newcastle
+gold-coast-1988,Gold Coast Chargers,Gold Coast,defunct,Giants -> Seagulls -> Chargers; folded after 1998
+gold-coast-titans,Gold Coast Titans,Titans,active,Admitted 2007
+warriors,New Zealand Warriors,Warriors,active,Auckland -> New Zealand -> Warriors
+north-queensland,North Queensland Cowboys,Cowboys,active,
+south-queensland,South Queensland Crushers,Crushers,defunct,Folded after 1997
+western-reds,Western Reds / Perth Reds,Reds,defunct,"Perth-based. Western Reds in the ARL 1995-96, Perth Reds in Super League 1997. Folded after 1997."
+adelaide,Adelaide Rams,Adelaide,defunct,Folded after 1998
+melbourne,Melbourne Storm,Melbourne,active,
+northern-eagles,Northern Eagles,Northern Eagles,defunct,"Manly + North Sydney, 2000-2002"
+dolphins,Dolphins,Dolphins,active,Admitted 2023
+perth-bears,Perth Bears,Perth,active,Entering the competition in 2027
+hunter-mariners,Hunter Mariners,Hunter,defunct,1997 Super League only

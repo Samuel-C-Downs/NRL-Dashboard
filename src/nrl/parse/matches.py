@@ -34,6 +34,32 @@ _DAY_ONLY = re.compile(r"^(\d{1,2})$")
 _ROUND_NUM = re.compile(r"round\s+(\d+)", re.IGNORECASE)
 _TRAILING_ID = re.compile(r"/(\d+)/?$")
 
+# A team link inside a season: /seasons/<slug>/<team>/summary.html (3 parts).
+# Used to find team cells on pages that omit class="team".
+_TEAM_HREF = re.compile(r"^/seasons/[^/]+/[^/]+/summary\.html$")
+
+# Some season pages interleave month headers ("March 1997") with round
+# headers. Treating one as a round label silently mislabels every match
+# until the next real round header.
+_MONTH_HEADER = re.compile(
+    r"^(January|February|March|April|May|June|July|August|September|"
+    r"October|November|December)\s+\d{4}$",
+    re.IGNORECASE,
+)
+
+# Not every match on a season page is a premiership match. 1997's Super
+# League page carries the whole World Club Challenge against English clubs,
+# and the early years include the odd trial. Classifying them here keeps
+# exhibition results out of ladders and ratings -- and keeps non-premiership
+# clubs out of the team mapping table.
+#
+# This is a derivation from the round label, not source data. It is
+# deliberately conservative: anything unrecognised stays "premiership".
+_MATCH_TYPES: tuple[tuple[re.Pattern, str], ...] = (
+    (re.compile(r"world\s*club", re.IGNORECASE), "world_club_challenge"),
+    (re.compile(r"\btrial\b", re.IGNORECASE), "trial"),
+)
+
 _MONTHS = {
     "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
     "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
@@ -73,6 +99,9 @@ class Match:
 
     attendance: int | None = None
 
+    # Derived, not scraped. See _MATCH_TYPES.
+    match_type: str = "premiership"
+
     def to_dict(self) -> dict:
         d = asdict(self)
         d["match_date"] = self.match_date.isoformat() if self.match_date else None
@@ -82,6 +111,16 @@ class Match:
 # ---------------------------------------------------------------------------
 # small helpers
 # ---------------------------------------------------------------------------
+
+
+def classify_match_type(round_label: str | None) -> str:
+    """premiership | world_club_challenge | trial, from the round label."""
+    if not round_label:
+        return "premiership"
+    for pattern, kind in _MATCH_TYPES:
+        if pattern.search(round_label):
+            return kind
+    return "premiership"
 
 
 def _text(node: Tag | None) -> str | None:
@@ -159,9 +198,25 @@ def _parse_date(text: str | None, season: int, carried_month: int | None
 # ---------------------------------------------------------------------------
 
 
+def _team_cells(row: Tag) -> list[Tag]:
+    """The two team cells of a match row, or [] if this isn't one.
+
+    Most pages mark them `td.team`. The 1997 Super League season uses
+    `table.list.is`, where the cells carry no class and are identified only
+    by holding a link to a team's season page.
+    """
+    cells = row.select("td.team")
+    if len(cells) == 2:
+        return cells
+
+    cells = [td for td in row.find_all("td", recursive=False)
+             if td.find("a", href=_TEAM_HREF)]
+    return cells if len(cells) == 2 else []
+
+
 def _is_match_row(row: Tag) -> bool:
     """A match row has exactly two team cells and a link to /matches/N."""
-    return len(row.select("td.team")) == 2 and row.select_one('a[href^="/matches/"]') is not None
+    return bool(_team_cells(row)) and row.select_one('a[href^="/matches/"]') is not None
 
 
 def _header_kind(row: Tag) -> tuple[str, Tag] | None:
@@ -171,6 +226,11 @@ def _header_kind(row: Tag) -> tuple[str, Tag] | None:
         return None
     if th.find("h3") is not None:
         return ("competition", th)
+
+    label = th.get_text(strip=True)
+    if _MONTH_HEADER.match(label):
+        return ("month", th)
+
     return ("round", th)
 
 
@@ -212,6 +272,8 @@ def parse_season_results(html: str, season: int, season_slug: str) -> list[Match
             continue
 
         kind, th = header
+        if kind == "month":
+            continue  # a date separator, not a round
         if kind == "competition":
             link = th.select_one('a[href^="/competitions/"]')
             competition_id = _id_from_href(link)
@@ -245,7 +307,9 @@ def _parse_match_row(
         return None
 
     # Teams, and the score cell immediately following each.
-    team_cells = row.select("td.team")
+    team_cells = _team_cells(row)
+    if len(team_cells) != 2:
+        return None
     home_cell, away_cell = team_cells[0], team_cells[1]
     home_anchor = home_cell.find("a")
     away_anchor = away_cell.find("a")
@@ -258,7 +322,8 @@ def _parse_match_row(
     match_date, _ = _parse_date(_text(date_cell), season, carried_month)
     kickoff = _text(date_cell.find_next_sibling("td")) if date_cell else None
 
-    referee = row.select_one('a[href^="/referees/"]')
+    # Referees are /referees/ on most pages and /officials/ on others.
+    referee = row.select_one('a[href^="/referees/"], a[href^="/officials/"]')
     venue = row.select_one('a[href^="/venues/"]')
 
     # Attendance is the last numeric cell; the score cells are also td.n,
@@ -301,4 +366,5 @@ def _parse_match_row(
         venue_id=_id_from_href(venue),
         venue_name=_text(venue),
         attendance=attendance,
+        match_type=classify_match_type(round_label),
     )

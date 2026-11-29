@@ -47,6 +47,17 @@ class SlugRecord:
     matches: int = 0
     names: Counter = field(default_factory=Counter)
     prefixes: set = field(default_factory=set)
+    types: Counter = field(default_factory=Counter)
+
+    @property
+    def is_premiership(self) -> bool:
+        """True if this slug ever played a premiership match.
+
+        False means the club only appears in exhibition fixtures -- the
+        English sides in the 1997 World Club Challenge -- and so does not
+        belong in the premiership mapping table.
+        """
+        return self.types.get("premiership", 0) > 0
 
 
 def summarise(label: str, rows: list[tuple]) -> None:
@@ -102,6 +113,7 @@ def main() -> None:
             "no_crowd": sum(m.attendance is None for m in matches),
             "no_round": sum(m.round_label is None for m in matches),
             "dupes": len(matches) - len({m.match_id for m in matches}),
+            "non_prem": sum(m.match_type != "premiership" for m in matches),
             "teams": len({m.home_team_slug for m in matches}
                          | {m.away_team_slug for m in matches} - {None}),
         }
@@ -122,6 +134,7 @@ def main() -> None:
                 rec.last_year = max(rec.last_year, ref.year)
                 rec.matches += 1
                 rec.prefixes.add(ref.prefix)
+                rec.types[m.match_type] += 1
                 if name:
                     rec.names[name] += 1
 
@@ -165,6 +178,18 @@ def main() -> None:
         + sorted(suspect, key=lambda r: r[1]),
     )
 
+    type_counts = Counter()
+    for info in per_season.values():
+        type_counts["non_premiership"] += info["non_prem"]
+    non_prem_slugs = [r for r in slugs.values() if not r.is_premiership]
+    print(f"\n--- match types ---")
+    print(f"  premiership        : {all_matches - type_counts['non_premiership']:,}")
+    print(f"  non-premiership    : {type_counts['non_premiership']:,}")
+    print(f"  slugs that NEVER play a premiership match: {len(non_prem_slugs)}")
+    for r in sorted(non_prem_slugs, key=lambda r: r.slug):
+        print(f"      {r.slug:<34} {r.matches:>3} matches  "
+              f"[{', '.join(n for n, _ in r.names.most_common(1))}]")
+
     summarise(
         "round labels that carry no round number, by era",
         [("era", "label", "matches")]
@@ -191,15 +216,29 @@ def main() -> None:
     with slug_path.open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(["slug", "first_year", "last_year", "seasons_span",
-                    "matches", "eras", "names_observed"])
-        for rec in sorted(slugs.values(), key=lambda r: (r.first_year, r.slug)):
+                    "matches", "eras", "premiership_matches", "names_observed"])
+        for rec in sorted((r for r in slugs.values() if r.is_premiership),
+                          key=lambda r: (r.first_year, r.slug)):
             w.writerow([
                 rec.slug, rec.first_year, rec.last_year,
                 rec.last_year - rec.first_year + 1,
                 rec.matches,
                 "|".join(sorted(rec.prefixes)),
+                rec.types.get("premiership", 0),
                 "|".join(f"{n}({c})" for n, c in rec.names.most_common()),
             ])
+
+    # Clubs that only ever appear in exhibition fixtures, kept separate so
+    # they never reach the premiership mapping table.
+    nonprem_path = REFERENCE_DIR / "non_premiership_slugs_observed.csv"
+    with nonprem_path.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["slug", "first_year", "last_year", "matches",
+                    "match_types", "names_observed"])
+        for rec in sorted(non_prem_slugs, key=lambda r: r.slug):
+            w.writerow([rec.slug, rec.first_year, rec.last_year, rec.matches,
+                        "|".join(f"{t}({c})" for t, c in rec.types.most_common()),
+                        "|".join(f"{n}({c})" for n, c in rec.names.most_common())])
 
     label_path = REFERENCE_DIR / "round_labels_observed.csv"
     with label_path.open("w", newline="", encoding="utf-8") as fh:
@@ -210,10 +249,12 @@ def main() -> None:
                 w.writerow([era, label, n])
 
     print(f"\nwrote {slug_path}")
+    print(f"wrote {nonprem_path}")
     print(f"wrote {label_path}")
 
-    print("\n--- longest-running slugs ---")
-    for rec in sorted(slugs.values(), key=lambda r: -r.matches)[:12]:
+    print("\n--- longest-running premiership slugs ---")
+    for rec in sorted((r for r in slugs.values() if r.is_premiership),
+                      key=lambda r: -r.matches)[:12]:
         names = ", ".join(n for n, _ in rec.names.most_common(3))
         print(f"  {rec.slug:<34} {rec.first_year}-{rec.last_year}  "
               f"{rec.matches:>5} matches  [{names}]")

@@ -1,0 +1,53 @@
+slug,club_id,confidence,note
+adelaide-rams,adelaide,certain,1997 Super League and 1998 NRL only
+annandale,annandale,certain,
+auckland,warriors,certain,
+balmain-tigers,balmain,certain,
+brisbane-broncos,brisbane,certain,
+bulldogs,canterbury-bankstown,certain,Branded simply 'Bulldogs' 2000-2009
+canberra-raiders,canberra,certain,
+canterbury,canterbury-bankstown,certain,
+canterbury-bankstown,canterbury-bankstown,certain,
+canterbury-bankstown-bulldogs,canterbury-bankstown,certain,
+canterbury-bulldogs,canterbury-bankstown,certain,
+cronulla,cronulla,certain,
+cumberland--aus-,cumberland,certain,"Single season, 1908; slug disambiguates from UK Cumberland"
+dolphins,dolphins,certain,
+eastern-suburbs,eastern-suburbs,certain,
+easts,eastern-suburbs,certain,"Same club, shortened slug"
+glebe,glebe,certain,
+gold-coast,gold-coast-1988,certain,
+gold-coast-chargers,gold-coast-1988,certain,Folded after 1998
+gold-coast-titans,gold-coast-titans,decided,Separate franchise from 2007; not a revival of the Chargers
+gold-coast-tweed-heads,gold-coast-1988,certain,Giants/Seagulls/Chargers franchise
+hunter-mariners,hunter-mariners,certain,1997 Super League only
+illawarra-steelers,illawarra,certain,
+manly-warringah-sea-eagles,manly-warringah,certain,Absent 2000-2002 during the Northern Eagles venture
+melbourne,melbourne,certain,
+new-zealand-warriors,warriors,certain,
+newcastle,newcastle-1908,certain,Early Newcastle side; NOT the 1988 Knights
+newcastle-knights,newcastle-knights,certain,
+newtown,newtown,certain,
+newtown-jets,newtown,certain,"Same club, slug gains the nickname"
+north-queensland-cowboys,north-queensland,certain,
+north-sydney,north-sydney,certain,
+north-sydney-bears,north-sydney,certain,"Same club, slug gains the nickname"
+northern-eagles,northern-eagles,decided,Distinct entity for 2000-2002; inherits nothing
+parramatta-eels,parramatta,certain,
+penrith-panthers,penrith,certain,
+perth-bears,perth-bears,decided,New club reusing the Bears name from 2027
+perth-reds,western-reds,certain,Western Reds rebranded Perth Reds for the 1997 Super League season
+sharks,cronulla,certain,Branded simply 'Sharks' 1999-2002
+south-queensland-crushers,south-queensland,certain,
+south-sydney-rabbitohs,south-sydney,certain,Excluded from the competition 2000-2001
+st-george-dragons,st-george,certain,
+st-george-illawarra-dragons,st-george-illawarra,decided,Joint venture 1999; treated as a continuation of St George + Illawarra
+sydney-bulldogs,canterbury-bankstown,certain,Renamed Sydney Bulldogs 1995
+sydney-city,eastern-suburbs,certain,Renamed Sydney City during the ARL era
+sydney-roosters,eastern-suburbs,certain,Renamed Sydney Roosters from 2000
+sydney-tigers,balmain,certain,Balmain renamed Sydney Tigers for the ARL era
+university,university,certain,
+warriors,warriors,certain,
+western-reds,western-reds,certain,Perth-based; folded after 1997
+western-suburbs-magpies,western-suburbs,certain,
+wests-tigers,wests-tigers,certain,Joint venture formed 2000
