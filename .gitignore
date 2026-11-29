@@ -1,0 +1,56 @@
+# ---------------------------------------------------------------------------
+# Data layers
+# ---------------------------------------------------------------------------
+# Bronze is raw scraped HTML: large, regenerable, and not ours to redistribute.
+# Never commit it.
+data/bronze/
+
+# Silver and gold ARE committed on purpose -- they are small, and shipping them
+# is what lets the dashboard deploy with no database or hosting.
+# Uncomment these only if the repo starts getting heavy and you move the
+# artifacts to a GitHub Release instead.
+# data/silver/
+# data/gold/
+
+# Scratch outputs
+data/tmp/
+*.tmp
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------------------
+# Secrets / local config
+# ---------------------------------------------------------------------------
+.env
+.env.local
+.streamlit/secrets.toml
+
+# ---------------------------------------------------------------------------
+# Editors and OS
+# ---------------------------------------------------------------------------
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+ehthumbs.db
+$RECYCLE.BIN/
+
+# OneDrive sync-conflict copies, in case the folder ever sits under OneDrive
+*-DESKTOP-*.*
+*(1).*
+
+# Local scratch scripts -- remove this line if you want them tracked
+# scratch_*.py
