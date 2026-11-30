@@ -133,6 +133,10 @@ def rolling_home_advantage(fct_match: pd.DataFrame, window: int = 10,
     estimate from, fall back to `default`.
     """
     played = fct_match[fct_match["result_type"].eq("played")]
+    # Matches on neutral ground say nothing about home advantage, and
+    # including them drags the estimate toward zero.
+    if "is_neutral_venue" in played.columns:
+        played = played[~played["is_neutral_venue"].fillna(False)]
     if played.empty:
         return {}
 
@@ -239,6 +243,11 @@ class EloModel:
                 self._regress(state)
             current_season = match.season
             home_adv = per_season_home.get(match.season, cfg.home_advantage)
+            # Nobody is at home at a neutral venue, so the bonus does not
+            # apply -- grand finals above all, where it would systematically
+            # favour whichever side the source happens to list first.
+            if getattr(match, "is_neutral_venue", False):
+                home_adv = 0.0
 
             for club in (home, away):
                 if club not in state.ratings:
@@ -407,8 +416,11 @@ def build_home_advantage_table(fct_match: pd.DataFrame,
     """
     cfg = config or EloConfig()
     played = fct_match[fct_match["result_type"].eq("played")]
+    if "is_neutral_venue" in played.columns:
+        played = played[~played["is_neutral_venue"].fillna(False)]
     if played.empty:
         return pd.DataFrame(columns=["season", "matches", "home_win_rate",
+                                     "home_advantage_implied",
                                      "home_advantage", "is_derived"])
 
     margin = played["margin"]
@@ -421,6 +433,14 @@ def build_home_advantage_table(fct_match: pd.DataFrame,
     per_season["home_win_rate"] = (
         (per_season["wins"] + 0.5 * per_season["draws"])
         / per_season["matches"]).round(4)
+
+    # Two different numbers, previously conflated in one column and easy to
+    # misread: what THIS season's own results imply, and the value the model
+    # used, which is derived from the ten seasons BEFORE it. Grouping the
+    # lagged column by decade and printing it beside the unlagged win rate
+    # describes two different decades on one row.
+    per_season["home_advantage_implied"] = per_season["home_win_rate"].apply(
+        home_advantage_from_win_rate).round(1)
 
     derived = rolling_home_advantage(
         fct_match, window=cfg.home_advantage_window,
@@ -435,7 +455,8 @@ def build_home_advantage_table(fct_match: pd.DataFrame,
     per_season["season"] = per_season["season"].astype("Int64")
     per_season["matches"] = per_season["matches"].astype("Int64")
     return per_season[["season", "matches", "home_win_rate",
-                       "home_advantage", "is_derived"]]
+                       "home_advantage_implied", "home_advantage",
+                       "is_derived"]]
 
 
 def evaluate(elo_history: pd.DataFrame, from_season: int | None = None,

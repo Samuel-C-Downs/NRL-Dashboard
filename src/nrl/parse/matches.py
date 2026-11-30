@@ -58,6 +58,10 @@ _MONTH_HEADER = re.compile(
 _MATCH_TYPES: tuple[tuple[re.Pattern, str], ...] = (
     (re.compile(r"world\s*club", re.IGNORECASE), "world_club_challenge"),
     (re.compile(r"\btrial\b", re.IGNORECASE), "trial"),
+    # The old challenge match, where a minor premier could challenge the
+    # premiership winner. Treated as an exhibition rather than part of the
+    # premiership, so it stays out of ladders, finals counts and ratings.
+    (re.compile(r"grand\s*final\s*chall", re.IGNORECASE), "challenge"),
 )
 
 _MONTHS = {

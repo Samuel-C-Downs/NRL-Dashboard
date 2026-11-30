@@ -444,6 +444,7 @@ def test_home_advantage_table_shape():
     df = synthetic_seasons({s: 60.0 for s in range(1990, 2011)})
     table = build_home_advantage_table(df)
     assert list(table.columns) == ["season", "matches", "home_win_rate",
+                                   "home_advantage_implied",
                                    "home_advantage", "is_derived"]
     assert len(table) == 21
     assert table["home_win_rate"].between(0, 1).all()
@@ -476,3 +477,20 @@ def test_home_advantage_table_is_empty_without_results():
     df = synthetic_seasons({2000: 50.0})
     df["result_type"] = "scheduled"
     assert build_home_advantage_table(df).empty
+
+
+def test_implied_and_used_home_advantage_are_separate_columns():
+    """The lagged value the model used, and what the season's own results
+    imply, are different numbers. Reporting one as the other was a real bug:
+    grouped by decade, the lagged column described the decade before it."""
+    from nrl.transform import build_home_advantage_table
+
+    df = synthetic_seasons({s: (160.0 if s < 1990 else 0.0)
+                            for s in range(1970, 2011)})
+    table = build_home_advantage_table(
+        df, EloConfig(home_advantage_min_matches=100)).set_index("season")
+
+    # 1991: its own results reflect the new, low advantage; the value the
+    # model used still carries the old, high era in its window.
+    assert table.loc[1991, "home_advantage_implied"] < 60
+    assert table.loc[1991, "home_advantage"] > 80

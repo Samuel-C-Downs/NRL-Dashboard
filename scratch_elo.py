@@ -84,13 +84,20 @@ def main() -> None:
     by_decade = home_table.assign(
         decade=(home_table["season"] // 10) * 10
     ).groupby("decade").agg(
-        home_win_rate=("home_win_rate", "mean"),
-        rating_points=("home_advantage", "mean"),
         seasons=("season", "size"),
-    ).round({"home_win_rate": 3, "rating_points": 1})
+        home_win_rate=("home_win_rate", "mean"),
+        implied=("home_advantage_implied", "mean"),
+        used_lagged=("home_advantage", "mean"),
+    ).round({"home_win_rate": 3, "implied": 1, "used_lagged": 1})
     print(by_decade.to_string())
-    print("  (rating points derived from the preceding 10 seasons, so the "
-          "earliest\n   decades fall back to the configured default)")
+    print("\n  home_win_rate  this decade's own matches, neutral venues "
+          "excluded")
+    print("  implied        rating points those same matches imply")
+    print("  used_lagged    what the model actually used, derived from the "
+          "10 seasons")
+    print("                 BEFORE each one -- so it lags by design and "
+          "describes the")
+    print("                 preceding decade, not this row's")
 
     print("\n--- highest ratings ever reached ---")
     print(peak_ratings(history, resolver, top=12)

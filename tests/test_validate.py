@@ -53,6 +53,12 @@ def ref(tmp_path):
     write(tmp_path / "non_premiership_slugs_observed.csv",
           ["slug", "first_year", "last_year", "matches", "match_types",
            "names_observed"], [])
+    write(tmp_path / "round_labels.csv",
+          ["label", "stage", "stage_order", "is_decider", "confidence", "note"],
+          [["Grand Final", "grand_final", "5", "yes", "certain", ""]])
+    write(tmp_path / "round_labels_observed.csv",
+          ["era", "label", "matches"],
+          [["nrl", "Round 1", "200"], ["nrl", "Grand Final", "29"]])
     return tmp_path
 
 
@@ -151,3 +157,88 @@ def test_collapsed_season_count_detected():
     assert not check_season_coverage([FakeMatch(1, season=2025)]).passed
     many = [FakeMatch(i, season=1908 + i) for i in range(110)]
     assert check_season_coverage(many).passed
+
+
+# --- round label checks ---------------------------------------------------
+
+
+@pytest.fixture
+def labels(tmp_path):
+    write(tmp_path / "round_labels.csv",
+          ["label", "stage", "stage_order", "is_decider", "confidence", "note"],
+          [["Grand Final", "grand_final", "5", "yes", "certain", ""],
+           ["Prelim Final", "preliminary_final", "3", "no", "certain", ""]])
+    write(tmp_path / "round_labels_observed.csv",
+          ["era", "label", "matches"],
+          [["nrl", "Round 1", "200"],
+           ["nrl", "Grand Final", "29"],
+           ["nrl", "Prelim Final", "58"],
+           ["super-league", "World Club Challenge- Round 1", "10"]])
+    return tmp_path
+
+
+def test_mapped_labels_pass(labels):
+    from nrl.validate.checks import check_round_labels_are_mapped
+    assert check_round_labels_are_mapped(labels).passed
+
+
+def test_regular_rounds_need_no_mapping(labels):
+    """'Round 12' is the regular season, not a finals stage."""
+    from nrl.validate.checks import check_round_labels_are_mapped
+    with (labels / "round_labels_observed.csv").open(
+            "a", newline="", encoding="utf-8") as fh:
+        csv.writer(fh).writerow(["nrl", "Round 27", "9"])
+    assert check_round_labels_are_mapped(labels).passed
+
+
+def test_world_club_challenge_labels_are_exempt(labels):
+    """They are excluded from premiership finals by match_type."""
+    from nrl.validate.checks import check_round_labels_are_mapped
+    with (labels / "round_labels_observed.csv").open(
+            "a", newline="", encoding="utf-8") as fh:
+        csv.writer(fh).writerow(
+            ["super-league", "World Club Challenge- Semi Final", "2"])
+    assert check_round_labels_are_mapped(labels).passed
+
+
+def test_unmapped_finals_label_is_an_error(labels):
+    from nrl.validate.checks import check_round_labels_are_mapped
+    with (labels / "round_labels_observed.csv").open(
+            "a", newline="", encoding="utf-8") as fh:
+        csv.writer(fh).writerow(["nswrfl", "Minor Semi Rep.", "1"])
+    result = check_round_labels_are_mapped(labels)
+    assert not result.passed
+    assert result.severity is Severity.ERROR
+    assert any("Minor Semi Rep." in d for d in result.details)
+
+
+def test_themed_rounds_need_no_mapping(labels):
+    """'Round 10 - Magic Round' is an ordinary round with a name."""
+    from nrl.validate.checks import check_round_labels_are_mapped
+    with (labels / "round_labels_observed.csv").open(
+            "a", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["nrl", "Round 10 - Magic Round", "8"])
+        w.writerow(["nrl", "Round 7 - ANZAC Round", "4"])
+    assert check_round_labels_are_mapped(labels).passed
+
+
+def test_non_premiership_labels_need_no_mapping(labels):
+    """Trials and the grand final challenge are excluded by match_type."""
+    from nrl.validate.checks import check_round_labels_are_mapped
+    with (labels / "round_labels_observed.csv").open(
+            "a", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["nswrfl", "Cumberland Trial Match", "1"])
+        w.writerow(["nswrfl", "Grand Final Chall.", "12"])
+    assert check_round_labels_are_mapped(labels).passed
+
+
+def test_review_flagged_label_warns(labels):
+    from nrl.validate.checks import check_finals_decisions_resolved
+    with (labels / "round_labels.csv").open(
+            "a", newline="", encoding="utf-8") as fh:
+        csv.writer(fh).writerow(["Final", "final", "4", "yes", "REVIEW", ""])
+    result = check_finals_decisions_resolved(labels)
+    assert not result.passed
+    assert result.severity is Severity.WARNING

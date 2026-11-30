@@ -149,6 +149,57 @@ def check_no_unresolved_decisions(ref_dir: Path = REFERENCE_DIR) -> CheckResult:
     )
 
 
+def check_round_labels_are_mapped(ref_dir: Path = REFERENCE_DIR) -> CheckResult:
+    """Every finals label the scrape found must have a stage.
+
+    An unmapped finals label does not error -- it quietly becomes a
+    regular-season match, so grand final counts and finals series silently
+    lose matches while every total still looks plausible.
+    """
+    observed = _read_csv(ref_dir / "round_labels_observed.csv")
+    mapped = {r["label"] for r in _read_csv(ref_dir / "round_labels.csv")}
+
+    if not observed:
+        return CheckResult(
+            "round_labels_are_mapped", False, Severity.WARNING,
+            "round_labels_observed.csv is missing or empty -- run the parse first",
+        )
+
+    # Reuse the parser's own classification rather than repeating its
+    # patterns here: anything it calls non-premiership (the 1997 World Club
+    # Challenge, trials, the old grand final challenge) is excluded from
+    # premiership finals downstream and needs no stage.
+    from ..parse.matches import classify_match_type
+    from ..transform.finals import FinalsClassifier
+
+    missing = sorted({
+        r["label"] for r in observed
+        if classify_match_type(r["label"]) == "premiership"
+        and not FinalsClassifier.load(ref_dir).is_regular_season(r["label"])
+        and r["label"].strip() not in mapped
+    })
+    return CheckResult(
+        "round_labels_are_mapped", not missing, Severity.ERROR,
+        f"{len(missing)} finals label(s) have no stage mapping"
+        if missing else "all finals labels are mapped",
+        [f"{m}  (eras: " + ", ".join(sorted({
+            r["era"] for r in observed if r["label"].strip() == m})) + ")"
+         for m in missing],
+    )
+
+
+def check_finals_decisions_resolved(ref_dir: Path = REFERENCE_DIR) -> CheckResult:
+    """Round labels still flagged REVIEW are undecided, not wrong."""
+    review = [r["label"] for r in _read_csv(ref_dir / "round_labels.csv")
+              if r.get("confidence", "").upper() == "REVIEW"]
+    return CheckResult(
+        "finals_decisions_resolved", not review, Severity.WARNING,
+        f"{len(review)} round label(s) await a decision"
+        if review else "no round labels flagged for review",
+        review,
+    )
+
+
 def check_lineage_is_acyclic(ref_dir: Path = REFERENCE_DIR) -> CheckResult:
     """History must not inherit in a loop.
 
@@ -270,6 +321,8 @@ REFERENCE_CHECKS = (
     check_club_ids_resolve,
     check_no_unresolved_decisions,
     check_lineage_is_acyclic,
+    check_round_labels_are_mapped,
+    check_finals_decisions_resolved,
 )
 
 

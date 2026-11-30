@@ -69,6 +69,37 @@ def main() -> None:
         GROUP BY 1 ORDER BY 1
     """).df().to_string(index=False))
 
+    print("\n--- finals stages ---")
+    print(con.execute("""
+        SELECT finals_stage, count(*) AS matches,
+               min(season) AS first_season, max(season) AS last_season,
+               count(*) FILTER (WHERE is_neutral_venue) AS at_neutral_venue
+        FROM fct_match
+        WHERE finals_stage IS NOT NULL AND finals_stage <> 'regular'
+        GROUP BY 1 ORDER BY min(finals_stage_order)
+    """).df().to_string(index=False))
+
+    print("\n--- grand finals per club (top 10) ---")
+    print(con.execute("""
+        SELECT c.club_name,
+               count(*) AS grand_finals,
+               count(*) FILTER (WHERE m.winner_club_id = c.club_id) AS won
+        FROM fct_match m
+        JOIN dim_club c
+          ON c.club_id IN (m.home_club_id, m.away_club_id)
+        WHERE m.finals_stage = 'grand_final'
+        GROUP BY 1 ORDER BY won DESC, grand_finals DESC LIMIT 10
+    """).df().to_string(index=False))
+
+    print("\n--- neutral-venue share by decade ---")
+    print(con.execute("""
+        SELECT cast(season / 10 AS INTEGER) * 10 AS decade,
+               count(*) AS matches,
+               round(100.0 * count(*) FILTER (WHERE is_neutral_venue)
+                     / count(*), 1) AS neutral_pct
+        FROM fct_match GROUP BY 1 ORDER BY 1
+    """).df().to_string(index=False))
+
     print("\n--- biggest crowds (shared_by > 1 means a double-header) ---")
     print(con.execute("""
         SELECT m.season, m.round_label, h.short_name AS home, a.short_name AS away,

@@ -8,6 +8,15 @@ from .marts import (
     build_fct_team_match,
     write_parquet,
 )
+from .balance import brier_skill_score, competitive_balance
+from .finals import (
+    FinalsClassifier,
+    FinalsStage,
+    UnknownRoundLabel,
+    home_grounds,
+    mark_neutral_venues,
+    neutral_venue_summary,
+)
 from .elo import (
     EloConfig,
     EloModel,
@@ -41,6 +50,14 @@ __all__ = [
     "build_elo_season",
     "peak_ratings",
     "biggest_upsets",
+    "competitive_balance",
+    "FinalsClassifier",
+    "FinalsStage",
+    "UnknownRoundLabel",
+    "home_grounds",
+    "mark_neutral_venues",
+    "neutral_venue_summary",
+    "brier_skill_score",
     "build_home_advantage_table",
     "calibration",
     "evaluate",

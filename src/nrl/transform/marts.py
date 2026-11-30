@@ -28,6 +28,7 @@ from pathlib import Path
 import pandas as pd
 
 from ..config import GOLD_DIR, SILVER_DIR, current_season
+from .finals import FinalsClassifier, mark_neutral_venues
 from .teams import ClubResolver, UnknownSlug
 
 log = logging.getLogger(__name__)
@@ -178,9 +179,11 @@ def build_fct_team_match(fct_match: pd.DataFrame) -> pd.DataFrame:
         return fct_match
 
     shared = ["match_id", "season", "season_slug", "round_label",
-              "round_number", "is_finals", "match_date", "venue_id",
-              "attendance", "attendance_shared_by", "attendance_share",
-              "match_type", "result_type", "match_seq"]
+              "round_number", "is_finals", "finals_stage",
+              "finals_stage_order", "is_decider", "round_theme",
+              "match_date", "venue_id",
+              "is_neutral_venue", "attendance", "attendance_shared_by",
+              "attendance_share", "match_type", "result_type", "match_seq"]
 
     def side(is_home: bool) -> pd.DataFrame:
         me, them = ("home", "away") if is_home else ("away", "home")
@@ -323,6 +326,8 @@ def build_dim_season(fct_match: pd.DataFrame, season_refs: dict) -> pd.DataFrame
             "rounds": int(sub["round_number"].max())
             if sub["round_number"].notna().any() else None,
             "finals_matches": int(sub["is_finals"].sum()),
+            "neutral_venue_matches": int(sub["is_neutral_venue"].sum())
+            if "is_neutral_venue" in sub.columns else None,
             "first_date": sub["match_date"].min() if len(sub) else None,
             "last_date": sub["match_date"].max() if len(sub) else None,
             # Apportioned, so double-headers are not counted twice.
@@ -335,7 +340,7 @@ def build_dim_season(fct_match: pd.DataFrame, season_refs: dict) -> pd.DataFrame
     counts = df["year"].value_counts()
     df["is_split_season"] = df["year"].map(counts).gt(1)
     for col in ("year", "matches", "clubs", "rounds", "finals_matches",
-                "total_attendance"):
+                "neutral_venue_matches", "total_attendance"):
         df[col] = df[col].astype("Int64")
     return df
 
@@ -346,7 +351,9 @@ def build_dim_season(fct_match: pd.DataFrame, season_refs: dict) -> pd.DataFrame
 
 
 def build_all(matches, resolver: ClubResolver, season_refs: dict,
-              future_from: int | None = None) -> dict[str, pd.DataFrame]:
+              future_from: int | None = None,
+              finals: FinalsClassifier | None = None
+              ) -> dict[str, pd.DataFrame]:
     """Build every silver table. Fails before writing if a slug is unmapped."""
     # Only premiership clubs must be mapped. Exhibition opponents (the
     # English sides in the 1997 World Club Challenge) are intentionally
@@ -361,6 +368,13 @@ def build_all(matches, resolver: ClubResolver, season_refs: dict,
         )
 
     all_matches = build_fct_match(matches, resolver, future_from)
+
+    # Finals stages, then neutral venues -- in that order, because a grand
+    # final counts as neutral regardless of where the home club usually
+    # plays, and that needs the stage to be known first.
+    classifier = finals or FinalsClassifier.load()
+    all_matches = classifier.annotate(all_matches)
+    all_matches = mark_neutral_venues(all_matches)
     premiership = all_matches[all_matches["match_type"].eq("premiership")]
     other = all_matches[~all_matches["match_type"].eq("premiership")]
 
