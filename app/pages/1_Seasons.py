@@ -225,7 +225,7 @@ with tab_results:
         if model:
             display = results.copy()
             display["model_call"] = ""
-            shown_columns += ["model_favourite", "home_win_probability",
+            shown_columns += ["model_favourite", "model_confidence",
                               "model_call"]
         else:
             display = results
@@ -246,11 +246,10 @@ with tab_results:
                 "attendance": st.column_config.NumberColumn(
                     "Crowd", format="%d"),
                 "model_favourite": "Model favoured",
-                "home_win_probability": st.column_config.TextColumn(
-                    "Home win chance",
-                    help="What the model gave the HOME side "
-                         "before kickoff, whichever side it "
-                         "favoured."),
+                "model_confidence": st.column_config.TextColumn(
+                    "Confidence",
+                    help="How sure the model was about the side it named, "
+                         "before kickoff."),
                 "model_call": st.column_config.TextColumn("", width="small"),
             },
         )

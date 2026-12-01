@@ -282,3 +282,163 @@ def test_category_labels_are_not_clipped():
         "short_name": ["Canterbury-Bankstown Bulldogs", "Melbourne"],
         "competition_points": [40, 32]}))
     assert fig.layout.yaxis.automargin
+
+
+# --- scorigami ------------------------------------------------------------
+
+
+def scorigami_frame():
+    return pd.DataFrame({
+        "winner_score": [0, 12, 24, 24],
+        "loser_score": [0, 6, 12, 0],
+        "is_draw": [True, False, False, False],
+        "occurrences": [1, 40, 300, 2],
+        "first_date": pd.to_datetime(["2022-05-10", "1950-04-01",
+                                      "1908-05-02", "1999-03-12"]),
+        "first_winner": ["Cronulla", "Souths", "Norths", "Penrith"],
+        "first_loser": ["Canberra", "Balmain", "Glebe", "Manly"],
+    })
+
+
+def test_the_grid_is_one_heatmap():
+    fig = charts.scorigami_grid(scorigami_frame())
+    assert len(fig.data) == 1
+    assert fig.data[0].type == "heatmap"
+
+
+def test_colour_is_log_scaled():
+    """Counts run 1 to several hundred; linear puts nearly every cell in
+    the palest step."""
+    import numpy as np
+    fig = charts.scorigami_grid(scorigami_frame())
+    z = np.array(fig.data[0].z, dtype=float)
+    assert np.nanmax(z) == pytest.approx(np.log10(300))
+
+
+def test_a_scoreline_never_played_is_left_blank():
+    """Not coloured at the lightest step -- never and once are different
+    facts and should not look like neighbours."""
+    import numpy as np
+    fig = charts.scorigami_grid(scorigami_frame())
+    z = np.array(fig.data[0].z, dtype=float)
+    assert np.isnan(z[5][5])
+    assert fig.data[0].hoverongaps is False
+
+
+def test_the_grid_uses_the_sequential_ramp_not_the_categorical_set():
+    fig = charts.scorigami_grid(scorigami_frame())
+    used = {c for _, c in fig.data[0].colorscale}
+    assert used == set(charts.SEQUENTIAL_LIGHT)
+    assert not used & set(charts.SERIES_LIGHT)
+
+
+def test_the_colourbar_is_labelled_in_matches_not_logs():
+    fig = charts.scorigami_grid(scorigami_frame())
+    assert list(fig.data[0].colorbar.ticktext) == ["1", "10", "100"]
+
+
+def test_the_grid_is_square():
+    """A point on one axis has to be the same size as a point on the
+    other, or the diagonal is not a diagonal."""
+    fig = charts.scorigami_grid(scorigami_frame())
+    assert fig.layout.yaxis.scaleanchor == "x"
+    assert fig.layout.yaxis.scaleratio == 1
+
+
+def test_hover_names_the_first_occurrence():
+    fig = charts.scorigami_grid(scorigami_frame())
+    flat = [cell for row in fig.data[0].customdata for cell in row if cell]
+    assert any("Norths" in cell and "1908" in cell for cell in flat)
+    assert any("once" in cell for cell in flat)
+
+
+def test_an_empty_grid_is_refused():
+    with pytest.raises(ValueError, match="no scorelines"):
+        charts.scorigami_grid(pd.DataFrame())
+
+
+def test_dark_mode_uses_its_own_ramp():
+    fig = charts.scorigami_grid(scorigami_frame(), dark=True)
+    assert {c for _, c in fig.data[0].colorscale} == set(charts.SEQUENTIAL_DARK)
+
+
+def test_squareness_does_not_widen_the_range():
+    """scaleanchor keeps cells square by padding the range unless the axes
+    are told to shrink the drawing area instead -- the axis ran from -32 to
+    +72 around data that stops at 24."""
+    fig = charts.scorigami_grid(scorigami_frame())
+    assert fig.layout.xaxis.constrain == "domain"
+    assert fig.layout.yaxis.constrain == "domain"
+    assert fig.layout.xaxis.range[0] >= -1
+    assert fig.layout.xaxis.range[1] <= 25      # winner scores stop at 24
+
+
+def test_the_winner_axis_is_the_horizontal_one():
+    """Winning scores reach the high eighties and losing scores stop near
+    forty, so winner-vertical makes a narrow column with dead space either
+    side of it."""
+    fig = charts.scorigami_grid(scorigami_frame())
+    assert fig.layout.xaxis.title.text == "Winner's score"
+    assert fig.layout.yaxis.title.text == "Loser's score"
+    assert max(fig.data[0].x) >= max(fig.data[0].y)
+
+
+def test_the_grid_is_wider_than_it_is_tall():
+    fig = charts.scorigami_grid(scorigami_frame())
+    span_x = fig.layout.xaxis.range[1] - fig.layout.xaxis.range[0]
+    assert span_x > len(fig.data[0].y)
+
+
+def test_the_loser_axis_runs_downward():
+    """So the diagonal falls top-left to bottom-right, as a scorigami grid
+    is conventionally read."""
+    fig = charts.scorigami_grid(scorigami_frame())
+    assert fig.layout.yaxis.autorange == "reversed"
+
+
+def test_gaps_are_drawn_under_the_counts_in_their_own_hue():
+    """Never and once are different facts; the palest step of the count
+    ramp would read as once."""
+    gaps = pd.DataFrame({"winner_score": [7], "loser_score": [3]})
+    fig = charts.scorigami_grid(scorigami_frame(), gaps=gaps)
+    assert len(fig.data) == 2
+    gap_colours = {c for _, c in fig.data[0].colorscale}
+    assert gap_colours == {charts.NEVER_LIGHT}
+    assert not gap_colours & set(charts.SEQUENTIAL_LIGHT)
+    assert fig.data[0].showscale is False
+
+
+def test_the_gap_layer_says_never_played():
+    gaps = pd.DataFrame({"winner_score": [7], "loser_score": [3]})
+    fig = charts.scorigami_grid(scorigami_frame(), gaps=gaps)
+    assert "never played" in fig.data[0].hovertemplate
+
+
+def test_gaps_outside_the_capped_range_are_dropped():
+    gaps = pd.DataFrame({"winner_score": [7, 50], "loser_score": [3, 20]})
+    fig = charts.scorigami_grid(scorigami_frame(), gaps=gaps, max_score=12)
+    import numpy as np
+    assert np.nansum(np.array(fig.data[0].z, dtype=float)) == 1
+
+
+def test_capping_the_range_drops_the_high_corner():
+    fig = charts.scorigami_grid(scorigami_frame(), max_score=12)
+    assert fig.layout.xaxis.range[1] <= 13
+
+
+def test_capping_below_every_scoreline_is_refused():
+    with pytest.raises(ValueError, match="within that range"):
+        charts.scorigami_grid(scorigami_frame(), max_score=-1)
+
+
+def test_a_wide_grid_is_tall_enough_to_fill_the_width():
+    """Square cells mean height decides width. A flat cap left a 62x40
+    band floating in the middle of the page with dead space either side."""
+    wide = pd.DataFrame({
+        "winner_score": [60, 10], "loser_score": [40, 5],
+        "is_draw": [False, False], "occurrences": [1, 3],
+        "first_date": pd.to_datetime(["2000-01-01", "1990-01-01"]),
+        "first_winner": ["A", "B"], "first_loser": ["C", "D"]})
+    fig = charts.scorigami_grid(wide)
+    aspect = (fig.layout.xaxis.range[1] - fig.layout.xaxis.range[0]) / 41
+    assert fig.layout.height * aspect > 1000     # implied width

@@ -141,6 +141,29 @@ def model_predictions(from_season: int | None = None) -> pd.DataFrame:
 
 
 @st.cache_data(show_spinner=False)
+def model_scorecard(from_season: int | None = None,
+                    to_season: int | None = None) -> pd.DataFrame:
+    return q.model_scorecard(connection(), from_season, to_season)
+
+
+@st.cache_data(show_spinner=False)
+def model_calibration(from_season: int | None = None,
+                      to_season: int | None = None) -> pd.DataFrame:
+    return q.model_calibration(connection(), from_season, to_season)
+
+
+@st.cache_data(show_spinner=False)
+def model_skill_by_season(from_season: int | None = None) -> pd.DataFrame:
+    return q.model_skill_by_season(connection(), from_season)
+
+
+@st.cache_data(show_spinner=False)
+def predict_match(home_club_id: str, away_club_id: str,
+                  neutral: bool = False) -> dict:
+    return q.predict_match(connection(), home_club_id, away_club_id, neutral)
+
+
+@st.cache_data(show_spinner=False)
 def season_predictability() -> pd.DataFrame:
     return q.season_predictability(connection())
 
@@ -167,6 +190,34 @@ def season_highlights(season: int, season_slug: str | None = None,
                       round_number: int | None = None) -> pd.DataFrame:
     return q.season_highlights(connection(), season, season_slug,
                                round_number)
+
+
+@st.cache_data(show_spinner=False)
+def scorigami(from_season: int | None = None,
+              to_season: int | None = None) -> pd.DataFrame:
+    return q.scorigami(connection(), from_season, to_season)
+
+
+@st.cache_data(show_spinner=False)
+def scorigami_gaps(from_season: int | None = None,
+                   to_season: int | None = None,
+                   max_score: int | None = None) -> pd.DataFrame:
+    return q.scorigami_gaps(scorigami(from_season, to_season), max_score)
+
+
+@st.cache_data(show_spinner=False)
+def scorigami_saturation() -> pd.DataFrame:
+    return q.scorigami_saturation(connection())
+
+
+@st.cache_data(show_spinner=False)
+def scorigami_parity() -> pd.DataFrame:
+    return q.scorigami_parity(connection())
+
+
+@st.cache_data(show_spinner=False)
+def scorigami_facts() -> dict:
+    return q.scorigami_facts(connection())
 
 
 @st.cache_data(show_spinner=False)

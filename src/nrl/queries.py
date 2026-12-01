@@ -204,6 +204,12 @@ def season_results(con: duckdb.DuckDBPyConnection, season: int,
              , CASE WHEN p.win_probability IS NULL THEN NULL
                     WHEN p.win_probability >= 0.5 THEN h.short_name
                     ELSE a.short_name END            AS model_favourite
+             -- How sure the model was about the side it named, rather than
+             -- about the home side. A 34% home win is the model being 66%
+             -- sure of the away side, and reading that off the home number
+             -- means inverting it in your head on every other row.
+             , greatest(p.win_probability,
+                        1 - p.win_probability)       AS model_confidence
              , CASE WHEN p.win_probability IS NULL
                       OR m.home_score IS NULL OR m.away_score IS NULL
                       OR m.home_score = m.away_score THEN NULL
@@ -871,3 +877,489 @@ def season_highlights(con: duckdb.DuckDBPyConnection, season: int,
 
     out = pd.concat(frames, ignore_index=True)
     return out[out["match_id"].notna()].reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# Scorigami
+# ---------------------------------------------------------------------------
+#
+# A scorigami is a scoreline that has never happened before. Orientation is
+# winner-loser rather than home-away, which was a deliberate choice: 24-12
+# and 12-24 are the same scoreline and splitting them across a symmetric
+# grid halves every count and doubles the apparent number of unique scores.
+# Draws fall on the diagonal, where winner and loser scores are equal.
+
+# NOTE: match_seq restarts at 1 every season, so it orders matches WITHIN a
+# season and not across them. Every "first ever" here is therefore ordered
+# by date, with match_seq only breaking ties on the same day. Using
+# match_seq alone dated the first 3-0 to 2009 when it was 1998 -- it simply
+# picked whichever match had the lowest number in its own season.
+_SCORIGAMI_BASE = """
+    SELECT m.match_id, m.match_date, m.season, m.season_slug,
+           row_number() OVER (ORDER BY m.match_date, m.season, m.match_seq)
+               AS chrono,
+           greatest(m.home_score, m.away_score) AS winner_score,
+           least(m.home_score, m.away_score)    AS loser_score,
+           m.home_score = m.away_score          AS is_draw,
+           CASE WHEN m.home_score >= m.away_score
+                THEN h.short_name ELSE a.short_name END AS winner,
+           CASE WHEN m.home_score >= m.away_score
+                THEN a.short_name ELSE h.short_name END AS loser
+    FROM fct_match m
+    JOIN dim_club h ON h.club_id = m.home_club_id
+    JOIN dim_club a ON a.club_id = m.away_club_id
+    WHERE m.match_type = 'premiership'
+      AND m.result_type = 'played'
+      AND m.home_score IS NOT NULL
+      AND m.away_score IS NOT NULL
+"""
+
+
+def scorigami(con: duckdb.DuckDBPyConnection,
+              from_season: int | None = None,
+              to_season: int | None = None) -> pd.DataFrame:
+    """Every scoreline ever recorded, with its count and first occurrence.
+
+    The season filter narrows which matches are counted, so filtering to
+    1983+ answers "which scorelines has the four-point-try era produced",
+    not "which of today's scorelines first appeared after 1983". The first
+    occurrence shown is therefore the first within the window.
+    """
+    filters, params = [], []
+    if from_season is not None:
+        filters.append("m.season >= ?")
+        params.append(from_season)
+    if to_season is not None:
+        filters.append("m.season <= ?")
+        params.append(to_season)
+    extra = (" AND " + " AND ".join(filters)) if filters else ""
+
+    return con.execute(f"""
+        WITH scored AS ({_SCORIGAMI_BASE} {extra})
+        SELECT winner_score, loser_score,
+               any_value(is_draw)                   AS is_draw,
+               count(*)                             AS occurrences,
+               min(match_date)                      AS first_date,
+               max(match_date)                      AS last_date,
+               arg_min(winner, chrono)              AS first_winner,
+               arg_min(loser, chrono)               AS first_loser,
+               arg_min(season, chrono)              AS first_season,
+               arg_max(season, chrono)              AS last_season,
+               winner_score + loser_score           AS total_points,
+               winner_score - loser_score           AS margin
+        FROM scored
+        GROUP BY winner_score, loser_score
+        ORDER BY winner_score, loser_score
+    """, params).df()
+
+
+def scorigami_saturation(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """How the stock of unique scorelines filled up, season by season.
+
+    `new_scorelines` counts first occurrences in that season and `unique
+    _total` is the running stock. The curve flattens as the plausible
+    scorelines get used up, which is why a new one is now rare.
+    """
+    return con.execute(f"""
+        WITH scored AS ({_SCORIGAMI_BASE}),
+        firsts AS (
+            SELECT winner_score, loser_score,
+                   arg_min(season, chrono) AS first_season
+            FROM scored GROUP BY 1, 2
+        ), per_season AS (
+            SELECT first_season AS season, count(*) AS new_scorelines
+            FROM firsts GROUP BY 1
+        ), matches AS (
+            SELECT season, count(*) AS matches FROM scored GROUP BY 1
+        )
+        SELECT m.season,
+               m.matches,
+               coalesce(p.new_scorelines, 0) AS new_scorelines,
+               sum(coalesce(p.new_scorelines, 0))
+                   OVER (ORDER BY m.season)  AS unique_total,
+               coalesce(p.new_scorelines, 0) / m.matches AS new_per_match
+        FROM matches m
+        LEFT JOIN per_season p ON p.season = m.season
+        ORDER BY m.season
+    """).df()
+
+
+def scorigami_parity(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """The share of scores that were even, by era.
+
+    The reason the grid is striped. A try went from 3 points to 4 in 1983,
+    and a field goal from 2 to 1 in 1971, so after 1983 almost every score
+    is built from fours and twos and lands even -- an odd score needs a
+    field goal. Before 1983 three-point tries made odd scores ordinary.
+    """
+    return con.execute(f"""
+        WITH scored AS ({_SCORIGAMI_BASE}),
+        sides AS (
+            SELECT season, winner_score AS score FROM scored
+            UNION ALL
+            SELECT season, loser_score FROM scored
+        )
+        SELECT CASE WHEN season < 1971 THEN 'Before 1971'
+                    WHEN season < 1983 THEN '1971-1982'
+                    ELSE '1983 onwards' END          AS era,
+               min(season) AS first_season,
+               max(season) AS last_season,
+               count(*)                              AS scores,
+               avg(CASE WHEN score % 2 = 0 THEN 1.0 ELSE 0 END) AS even_share
+        FROM sides
+        GROUP BY era
+        ORDER BY first_season
+    """).df()
+
+
+def scorigami_facts(con: duckdb.DuckDBPyConnection) -> dict:
+    """The handful of numbers the page puts in tiles."""
+    grid = scorigami(con)
+    if grid.empty:
+        return {}
+    newest = grid.sort_values("first_date").iloc[-1]
+    commonest = grid.sort_values("occurrences").iloc[-1]
+    biggest = grid.sort_values("total_points").iloc[-1]
+    widest = grid.sort_values("margin").iloc[-1]
+    return {
+        "unique_scorelines": int(len(grid)),
+        "matches": int(grid["occurrences"].sum()),
+        "once_only": int((grid["occurrences"] == 1).sum()),
+        "newest": newest,
+        "commonest": commonest,
+        "biggest": biggest,
+        "widest": widest,
+    }
+
+
+def scorigami_gaps(grid: pd.DataFrame,
+                   max_score: int | None = None) -> pd.DataFrame:
+    """Scorelines that could have happened and never have.
+
+    Derived from the grid rather than queried, because "never" is defined
+    by absence and there is no row to select. The region is every
+    winner-loser pair up to `max_score` with the loser's score no higher
+    than the winner's -- the same triangle the grid draws.
+
+    A gap at 88-74 means "not yet"; a gap at 15-13 means something closer
+    to "somehow not". Sorted by total points so the ordinary ones come
+    first, because those are the interesting ones.
+    """
+    if grid.empty:
+        return pd.DataFrame(columns=["winner_score", "loser_score",
+                                     "total_points", "margin"])
+
+    top = int(max_score if max_score is not None
+              else grid["winner_score"].max())
+    played = {(int(w), int(l)) for w, l
+              in zip(grid["winner_score"], grid["loser_score"])}
+    missing = [(w, l)
+               for w in range(top + 1)
+               for l in range(w + 1)
+               if (w, l) not in played]
+    out = pd.DataFrame(missing, columns=["winner_score", "loser_score"])
+    if out.empty:
+        return out.assign(total_points=[], margin=[])
+    out["total_points"] = out["winner_score"] + out["loser_score"]
+    out["margin"] = out["winner_score"] - out["loser_score"]
+    return out.sort_values(["total_points", "margin"]).reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# Scoring the models
+# ---------------------------------------------------------------------------
+#
+# Every number here is computed from the stored predictions, which were made
+# strictly before the match they describe. Each model's rating going into a
+# match never sees that match, so a scorecard over any window is an honest
+# out-of-sample record rather than a fit statistic.
+
+MODEL_LABELS = {"elo": "Elo", "attack_defence": "Attack / defence",
+                "score_model": "Score model"}
+
+
+def _outcome(margin: pd.Series) -> pd.Series:
+    """A draw is half a win. The models are all scored this way, so the
+    page must be too or the numbers here will not match the tuning runs."""
+    import numpy as np
+    return pd.Series(np.where(margin > 0, 1.0,
+                              np.where(margin < 0, 0.0, 0.5)),
+                     index=margin.index)
+
+
+def align_predictions(frame: pd.DataFrame, models: list[str],
+                      common_only: bool = True) -> pd.DataFrame:
+    """Restrict the frame to matches every model predicted.
+
+    The score model needs a fitting window before it can say anything, so
+    its earliest predictions are missing. Dropping nulls per model instead
+    of across them grades each model on a different population -- and the
+    one with the shortest history gets the easiest subset, which is
+    exactly backwards. With `common_only` every model is scored on the
+    same matches or the comparison is not a comparison.
+    """
+    present = [m for m in models if m in frame.columns]
+    if not present:
+        return frame.iloc[0:0]
+    if common_only:
+        return frame.dropna(subset=present)
+    return frame
+
+
+def model_scorecard(con: duckdb.DuckDBPyConnection,
+                    from_season: int | None = None,
+                    to_season: int | None = None,
+                    common_only: bool = True) -> pd.DataFrame:
+    """Brier, skill and the Murphy split, one row per model.
+
+        brier = reliability - resolution + uncertainty
+
+    `reliability` is calibration error, lower better. `resolution` is how
+    far predictions move away from the base rate, higher better. These are
+    worth more than accuracy: a model can call more winners and still be
+    worse, because accuracy ignores how confident it was.
+    """
+    from .transform import brier_skill_score, murphy_decomposition
+
+    frame = model_predictions(con, from_season)
+    if frame.empty:
+        return pd.DataFrame()
+    if to_season is not None:
+        frame = frame[frame["season"] <= to_season]
+    frame = frame[frame["margin"].notna()]
+    frame = align_predictions(frame, list(MODEL_LABELS), common_only)
+    if frame.empty:
+        return pd.DataFrame()
+
+    actual = _outcome(frame["margin"]).to_numpy()
+    rows = []
+    for model in MODEL_LABELS:
+        if model not in frame.columns:
+            continue
+        block = frame[[model]].join(pd.Series(actual, index=frame.index,
+                                              name="actual"))
+        block = block.dropna()
+        if block.empty:
+            continue
+        predicted = block[model].to_numpy()
+        truth = block["actual"].to_numpy()
+        split = murphy_decomposition(predicted, truth)
+        # murphy_decomposition returns the three components, not the Brier
+        # itself; recomputing it directly also checks the identity holds.
+        brier = float(((predicted - truth) ** 2).mean())
+        rows.append({
+            "model": model,
+            "label": MODEL_LABELS[model],
+            "matches": len(block),
+            "brier": brier,
+            "decomposition_error": abs(
+                brier - (split["reliability"] - split["resolution"]
+                         + split["uncertainty"])),
+            "skill": brier_skill_score(predicted, truth),
+            # The favourite won. A draw counts as neither, the same way it
+            # does in the results table.
+            "accuracy": float(((predicted >= 0.5) == (truth == 1.0))[
+                truth != 0.5].mean()),
+            "reliability": split["reliability"],
+            "resolution": split["resolution"],
+            "uncertainty": split["uncertainty"],
+        })
+    out = pd.DataFrame(rows)
+    return out.sort_values("brier").reset_index(drop=True)
+
+
+def model_calibration(con: duckdb.DuckDBPyConnection,
+                      from_season: int | None = None,
+                      to_season: int | None = None,
+                      bins: int = 10) -> pd.DataFrame:
+    """Predicted probability against what happened, per model.
+
+    The diagonal is an honest model. Above it the outcome happened more
+    often than predicted, below it less.
+    """
+    import numpy as np
+
+    frame = model_predictions(con, from_season)
+    if frame.empty:
+        return pd.DataFrame()
+    if to_season is not None:
+        frame = frame[frame["season"] <= to_season]
+    frame = frame[frame["margin"].notna()]
+    frame = align_predictions(frame, list(MODEL_LABELS))
+
+    actual = _outcome(frame["margin"])
+    edges = np.linspace(0.0, 1.0, bins + 1)
+    rows = []
+    for model in MODEL_LABELS:
+        if model not in frame.columns:
+            continue
+        block = pd.DataFrame({"p": frame[model], "y": actual}).dropna()
+        if block.empty:
+            continue
+        bucket = np.clip(np.digitize(block["p"], edges) - 1, 0, bins - 1)
+        for b, part in block.groupby(bucket):
+            rows.append({
+                "model": MODEL_LABELS[model],
+                "bucket": f"{edges[b]:.0%}-{edges[b + 1]:.0%}",
+                "predicted": float(part["p"].mean()),
+                "actual": float(part["y"].mean()),
+                "matches": int(len(part)),
+            })
+    return pd.DataFrame(rows)
+
+
+def model_skill_by_season(con: duckdb.DuckDBPyConnection,
+                          from_season: int | None = None) -> pd.DataFrame:
+    """Each model's skill score season by season.
+
+    Skill is measured against a base rate recomputed for that season, so a
+    season where every match was a coin toss does not read as a failure of
+    the model -- which is the point the balance chart then makes directly.
+    """
+    from .transform import brier_skill_score
+
+    frame = model_predictions(con, from_season)
+    if frame.empty:
+        return pd.DataFrame()
+    frame = frame[frame["margin"].notna()]
+    actual = _outcome(frame["margin"])
+
+    rows = []
+    for model in MODEL_LABELS:
+        if model not in frame.columns:
+            continue
+        block = pd.DataFrame({"season": frame["season"], "p": frame[model],
+                              "y": actual}).dropna()
+        for season, part in block.groupby("season"):
+            if len(part) < 20:
+                continue
+            rows.append({
+                "season": int(season),
+                "model": MODEL_LABELS[model],
+                "skill": brier_skill_score(part["p"].to_numpy(),
+                                           part["y"].to_numpy()),
+                "matches": int(len(part)),
+            })
+    return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------------------
+# Predicting a fixture
+# ---------------------------------------------------------------------------
+
+
+def _latest(con: duckdb.DuckDBPyConnection, table: str,
+            columns: str) -> pd.DataFrame:
+    """Each club's most recent row from a ratings table."""
+    return con.execute(f"""
+        SELECT club_id, {columns} FROM (
+            SELECT *, row_number() OVER (PARTITION BY club_id
+                                         ORDER BY match_date DESC,
+                                                  season DESC,
+                                                  match_seq DESC) AS recency
+            FROM {table}
+        ) WHERE recency = 1
+    """).df().set_index("club_id")
+
+
+def predict_match(con: duckdb.DuckDBPyConnection, home_club_id: str,
+                  away_club_id: str, neutral: bool = False) -> dict:
+    """What each model would say about a fixture, from its stored state.
+
+    Every formula here is the one the model itself used when it generated
+    the predictions the scorecard grades, with the same parameters read
+    back from the warehouse -- not a simplified restatement. If a model's
+    numbers here disagreed with its stored predictions, the scorecard
+    would be grading something the page cannot reproduce.
+
+    Ratings are as at each club's most recent match, so this answers "on
+    current form" and not "as at some particular date".
+    """
+    import math
+
+    views = available_views(con)
+    out: dict = {"models": {}, "margin": None, "home": home_club_id,
+                 "away": away_club_id, "neutral": neutral}
+
+    # -- Elo: a logistic on the rating difference ---------------------------
+    if "fct_elo" in views:
+        ratings = _latest(con, "fct_elo", "rating_after, season")
+        if home_club_id in ratings.index and away_club_id in ratings.index:
+            bonus = 0.0
+            if not neutral and "dim_home_advantage" in views:
+                table = con.execute(
+                    "SELECT home_advantage FROM dim_home_advantage "
+                    "ORDER BY season DESC LIMIT 1").fetchone()
+                bonus = float(table[0]) if table else 0.0
+            diff = (float(ratings.loc[home_club_id, "rating_after"])
+                    - float(ratings.loc[away_club_id, "rating_after"]) + bonus)
+            out["models"]["elo"] = {
+                "label": MODEL_LABELS["elo"],
+                "p_home": 1.0 / (1.0 + 10 ** (-diff / 400.0)),
+                "detail": f"rating gap {diff:+.0f} including "
+                          f"{bonus:.0f} for home advantage",
+            }
+
+    # -- Attack/defence: a normal around the expected margin ----------------
+    if "fct_attack_defence" in views:
+        ad = _latest(con, "fct_attack_defence",
+                     "attack_after, defence_after, league_mean_points, "
+                     "home_advantage_points, margin_sd")
+        if home_club_id in ad.index and away_club_id in ad.index:
+            h, a = ad.loc[home_club_id], ad.loc[away_club_id]
+            mean_points = float(h["league_mean_points"])
+            bonus = 0.0 if neutral else float(h["home_advantage_points"])
+            sd = float(h["margin_sd"]) or 1.0
+            exp_home = (mean_points + float(h["attack_after"])
+                        - float(a["defence_after"]) + bonus / 2.0)
+            exp_away = (mean_points + float(a["attack_after"])
+                        - float(h["defence_after"]) - bonus / 2.0)
+            margin = exp_home - exp_away
+            out["models"]["attack_defence"] = {
+                "label": MODEL_LABELS["attack_defence"],
+                "p_home": 0.5 * (1.0 + math.erf(margin / sd
+                                                / math.sqrt(2.0))),
+                "detail": f"expected {exp_home:.0f}–{exp_away:.0f}, "
+                          f"margin {margin:+.1f} against a spread of {sd:.0f}",
+            }
+
+    # -- Score model: two negative binomials -------------------------------
+    if {"dim_score_fit", "fct_score_club"} <= views:
+        fit_row = con.execute(
+            "SELECT * FROM dim_score_fit ORDER BY season DESC LIMIT 1").df()
+        if not fit_row.empty:
+            fit_row = fit_row.iloc[0]
+            season = int(fit_row["season"])
+            clubs = con.execute(
+                "SELECT club_id, attack_log, defence_log FROM fct_score_club "
+                "WHERE season = ?", [season]).df().set_index("club_id")
+            if home_club_id in clubs.index and away_club_id in clubs.index:
+                from .transform.score_model import (ScoreFit,
+                                                    margin_distribution,
+                                                    outcome_probabilities)
+                fit = ScoreFit(
+                    season=season,
+                    # fit_table stores exp(baseline) as a readable points
+                    # figure, so it has to be logged back.
+                    baseline=math.log(float(fit_row["baseline_points"])),
+                    home_advantage=float(fit_row["home_advantage_log"]),
+                    attack=clubs["attack_log"].to_dict(),
+                    defence=clubs["defence_log"].to_dict(),
+                    alpha=float(fit_row["alpha"]),
+                    matches=int(fit_row["window_matches"]),
+                    converged=bool(fit_row["converged"]),
+                    shrinkage=float(fit_row["shrinkage"]),
+                )
+                home_mean, away_mean = fit.means(home_club_id, away_club_id,
+                                                 neutral=neutral)
+                probs = outcome_probabilities(home_mean, away_mean, fit.alpha)
+                out["models"]["score_model"] = {
+                    "label": MODEL_LABELS["score_model"],
+                    "p_home": probs["p_home_win_or_half_draw"],
+                    "p_draw": probs["p_draw"],
+                    "detail": f"expected {home_mean:.1f}–{away_mean:.1f}",
+                }
+                out["margin"] = margin_distribution(home_mean, away_mean,
+                                                    fit.alpha)
+                out["expected_score"] = (home_mean, away_mean)
+    return out

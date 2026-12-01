@@ -566,6 +566,19 @@ def test_an_unknown_model_is_refused(con):
         q.season_results(con, 2015, model="crystal_ball")
 
 
+def test_confidence_is_about_the_side_the_model_named(con):
+    """Not about the home side. A 34% home win is 66% confidence in the
+    away side, and showing the home number next to an away favourite means
+    inverting it in your head on every other row."""
+    rows = q.season_results(con, 2015, model="elo").dropna(
+        subset=["home_win_probability"])
+    assert (rows["model_confidence"] >= 0.5).all()
+    for row in rows.itertuples(index=False):
+        expected = max(row.home_win_probability,
+                       1 - row.home_win_probability)
+        assert abs(row.model_confidence - expected) < 1e-9
+
+
 def test_the_favourite_is_the_side_over_fifty_percent(con):
     rows = q.season_results(con, 2015, model="elo").dropna(
         subset=["home_win_probability"])
@@ -597,3 +610,294 @@ def test_available_models_lists_what_is_loaded(con):
     models = q.available_models(con)
     assert "elo" in models
     assert all(m in q.PREDICTION_SOURCES for m in models)
+
+
+# --- scorigami ------------------------------------------------------------
+
+
+def test_every_scoreline_is_winner_first(con):
+    """Winner-loser orientation: nothing sits above the diagonal."""
+    grid = q.scorigami(con)
+    assert (grid["winner_score"] >= grid["loser_score"]).all()
+
+
+def test_draws_sit_on_the_diagonal(con):
+    grid = q.scorigami(con)
+    draws = grid[grid["is_draw"]]
+    assert (draws["winner_score"] == draws["loser_score"]).all()
+    assert (grid[~grid["is_draw"]]["winner_score"]
+            > grid[~grid["is_draw"]]["loser_score"]).all()
+
+
+def test_the_two_orientations_are_one_scoreline(con):
+    """A home-away grid would split 24-12 from 12-24 and halve every count.
+    Counting winner-first, the totals have to add back to every match."""
+    grid = q.scorigami(con)
+    played = con.execute("""
+        SELECT count(*) FROM fct_match
+        WHERE match_type = 'premiership' AND result_type = 'played'
+          AND home_score IS NOT NULL AND away_score IS NOT NULL
+    """).fetchone()[0]
+    assert int(grid["occurrences"].sum()) == played
+
+
+def test_first_occurrence_is_chronological(con):
+    """match_seq restarts every season, so ordering by it across seasons
+    picks whichever match had the lowest number in its own season -- the
+    first 3-0 came out as 2009 when it was 1998."""
+    grid = q.scorigami(con)
+    assert (grid["first_date"].dt.year == grid["first_season"]).all()
+    assert (grid["first_date"] <= grid["last_date"]).all()
+    assert (grid["first_season"] <= grid["last_season"]).all()
+
+
+def test_scorigami_can_be_scoped_to_an_era(con):
+    modern = q.scorigami(con, from_season=2015)
+    assert (modern["first_season"] >= 2015).all()
+    assert modern["occurrences"].sum() < q.scorigami(con)["occurrences"].sum()
+
+
+def test_margin_and_total_are_consistent(con):
+    grid = q.scorigami(con)
+    assert (grid["total_points"]
+            == grid["winner_score"] + grid["loser_score"]).all()
+    assert (grid["margin"]
+            == grid["winner_score"] - grid["loser_score"]).all()
+
+
+def test_saturation_only_ever_climbs(con):
+    sat = q.scorigami_saturation(con)
+    assert sat["unique_total"].is_monotonic_increasing
+    assert sat["season"].is_monotonic_increasing
+
+
+def test_saturation_ends_at_the_distinct_count(con):
+    sat = q.scorigami_saturation(con)
+    assert int(sat["unique_total"].iloc[-1]) == len(q.scorigami(con))
+
+
+def test_new_scorelines_sum_to_the_total(con):
+    sat = q.scorigami_saturation(con)
+    assert int(sat["new_scorelines"].sum()) == len(q.scorigami(con))
+
+
+def test_parity_shares_are_shares(con):
+    parity = q.scorigami_parity(con)
+    assert ((parity["even_share"] >= 0) & (parity["even_share"] <= 1)).all()
+
+
+def test_facts_cover_the_tiles(con):
+    facts = q.scorigami_facts(con)
+    for key in ("unique_scorelines", "matches", "once_only", "newest",
+                "commonest", "biggest", "widest"):
+        assert key in facts
+    assert facts["once_only"] <= facts["unique_scorelines"]
+
+
+def test_the_most_played_scoreline_really_is(con):
+    facts = q.scorigami_facts(con)
+    assert (facts["commonest"]["occurrences"]
+            == q.scorigami(con)["occurrences"].max())
+
+
+def test_gaps_are_scorelines_with_no_match(con):
+    grid = q.scorigami(con)
+    gaps = q.scorigami_gaps(grid)
+    played = {(int(w), int(l)) for w, l
+              in zip(grid["winner_score"], grid["loser_score"])}
+    assert not {(int(w), int(l)) for w, l
+                in zip(gaps["winner_score"], gaps["loser_score"])} & played
+
+
+def test_gaps_stay_inside_the_triangle(con):
+    gaps = q.scorigami_gaps(q.scorigami(con))
+    assert (gaps["winner_score"] >= gaps["loser_score"]).all()
+
+
+def test_gaps_and_played_fill_the_triangle(con):
+    """Every cell in the region is either played or a gap, so the two
+    counts have to add up to the triangle's area."""
+    grid = q.scorigami(con)
+    top = int(grid["winner_score"].max())
+    inside = grid[(grid["winner_score"] <= top) & (grid["loser_score"] <= top)]
+    area = (top + 1) * (top + 2) // 2
+    assert len(inside) + len(q.scorigami_gaps(grid)) == area
+
+
+def test_gaps_can_be_capped(con):
+    gaps = q.scorigami_gaps(q.scorigami(con), max_score=40)
+    assert (gaps["winner_score"] <= 40).all()
+
+
+def test_ordinary_gaps_come_first(con):
+    """A gap at 88-74 only means not yet; a gap at 15-13 is the
+    interesting kind, so the low-scoring ones sort to the top."""
+    gaps = q.scorigami_gaps(q.scorigami(con))
+    assert gaps["total_points"].is_monotonic_increasing
+
+
+def test_gaps_of_an_empty_grid_are_empty():
+    assert q.scorigami_gaps(pd.DataFrame()).empty
+
+
+# --- the match predictor --------------------------------------------------
+
+
+def test_the_predictor_reproduces_the_attack_defence_model(con):
+    """The page recomputes each model's formula from stored parameters, so
+    the formula has to be the model's own. Run against output the model
+    itself produced -- not the hand-built fixture table, which could agree
+    with a wrong formula -- it must return what the model stored. If it
+    drifts, the page grades a model it cannot reproduce.
+    """
+    import math
+
+    from nrl.transform import (AttackDefenceConfig, AttackDefenceModel,
+                               ClubResolver)
+
+    matches = con.execute("SELECT * FROM fct_match").df()
+    resolver = ClubResolver.load(Path("reference"))
+    history = AttackDefenceModel(resolver, AttackDefenceConfig()).run(matches)
+
+    home = history[history["is_home"]].set_index("match_id")
+    away = history[~history["is_home"]].set_index("match_id")
+    checked = 0
+    for match_id, h in home.tail(30).iterrows():
+        if match_id not in away.index or not h["margin_sd"]:
+            continue
+        a = away.loc[match_id]
+        exp_home = (h["league_mean_points"] + h["attack_before"]
+                    - a["defence_before"] + h["home_advantage_points"] / 2)
+        exp_away = (h["league_mean_points"] + a["attack_before"]
+                    - h["defence_before"] - h["home_advantage_points"] / 2)
+        margin = exp_home - exp_away
+        p = 0.5 * (1 + math.erf(margin / h["margin_sd"] / math.sqrt(2)))
+        # The stored ratings are rounded to 2dp and the stored margin is
+        # computed from unrounded ones, so four rounded inputs compound.
+        # The tolerance covers that and nothing larger -- a real formula
+        # difference would be points, not hundredths.
+        assert margin == pytest.approx(h["expected_margin"], abs=0.05)
+        assert p == pytest.approx(h["win_probability"], abs=0.005)
+        checked += 1
+    assert checked >= 5
+
+
+def test_the_predictor_answers_for_every_loaded_model(con):
+    out = q.predict_match(con, "penrith", "melbourne")
+    assert set(out["models"]) >= {"elo", "attack_defence"}
+    for model in out["models"].values():
+        assert 0.0 <= model["p_home"] <= 1.0
+        assert model["detail"]
+
+
+def test_home_advantage_moves_the_prediction(con):
+    home = q.predict_match(con, "penrith", "melbourne")
+    neutral = q.predict_match(con, "penrith", "melbourne", neutral=True)
+    assert (home["models"]["elo"]["p_home"]
+            > neutral["models"]["elo"]["p_home"])
+
+
+def test_a_neutral_fixture_is_symmetric(con):
+    """With no home advantage, swapping the sides has to mirror the
+    probability -- any asymmetry means a side is being favoured by
+    position rather than by rating."""
+    a = q.predict_match(con, "penrith", "melbourne", neutral=True)
+    b = q.predict_match(con, "melbourne", "penrith", neutral=True)
+    for model in ("elo", "attack_defence"):
+        assert (a["models"][model]["p_home"]
+                == pytest.approx(1 - b["models"][model]["p_home"], abs=1e-6))
+
+
+def test_an_unknown_club_is_simply_absent(con):
+    """Rather than predicted at the league average, which would look like
+    a real forecast."""
+    out = q.predict_match(con, "penrith", "no-such-club")
+    assert out["models"] == {}
+
+
+def test_the_margin_distribution_is_a_distribution(con):
+    out = q.predict_match(con, "penrith", "melbourne")
+    if out["margin"] is not None:
+        assert out["margin"]["probability"].sum() == pytest.approx(1.0,
+                                                                   abs=0.02)
+        assert (out["margin"]["probability"] >= 0).all()
+
+
+# --- scoring the models ---------------------------------------------------
+
+
+def test_the_scorecard_ranks_by_brier(con):
+    card = q.model_scorecard(con, 2000)
+    assert not card.empty
+    assert card["brier"].is_monotonic_increasing
+
+
+def test_the_murphy_split_reconstructs_the_brier(con):
+    """brier = reliability - resolution + uncertainty, up to the binning."""
+    card = q.model_scorecard(con, 2000)
+    assert (card["decomposition_error"] < 0.01).all()
+
+
+def test_every_model_is_scored_on_the_same_matches(con):
+    """Joined on match_id, so the comparison is like for like rather than
+    three separately scored populations."""
+    card = q.model_scorecard(con, 2000)
+    assert card["matches"].nunique() == 1
+
+
+def test_uncertainty_is_shared(con):
+    """It is a property of the outcomes, not of any model."""
+    card = q.model_scorecard(con, 2000)
+    assert card["uncertainty"].nunique() == 1
+
+
+def test_a_draw_counts_as_half_a_win(con):
+    """The tuning runs score draws this way, so the page must too or its
+    numbers will not match them."""
+    assert q._outcome(pd.Series([5, -5, 0])).tolist() == [1.0, 0.0, 0.5]
+
+
+def test_calibration_buckets_cover_every_model(con):
+    cal = q.model_calibration(con, 2000)
+    assert set(cal["model"]) == set(q.MODEL_LABELS.values())
+    assert (cal["matches"] > 0).all()
+
+
+def test_skill_by_season_skips_thin_seasons(con):
+    """A twenty-match season gives a skill score that is mostly noise."""
+    skill = q.model_skill_by_season(con)
+    assert (skill["matches"] >= 20).all()
+
+
+def test_alignment_drops_matches_a_model_could_not_predict():
+    """The score model needs a fitting window, so its earliest predictions
+    are missing. Dropping nulls per model grades each on a different
+    population, and the one with the shortest history gets the easiest
+    subset -- which is exactly backwards."""
+    frame = pd.DataFrame({
+        "match_id": [1, 2, 3],
+        "elo": [0.6, 0.5, 0.7],
+        "score_model": [None, 0.55, 0.65],
+    })
+    aligned = q.align_predictions(frame, ["elo", "score_model"])
+    assert len(aligned) == 2
+    assert aligned["elo"].notna().all()
+    assert aligned["score_model"].notna().all()
+
+
+def test_alignment_can_be_turned_off():
+    frame = pd.DataFrame({"elo": [0.6, 0.5], "score_model": [None, 0.55]})
+    assert len(q.align_predictions(frame, ["elo", "score_model"],
+                                   common_only=False)) == 2
+
+
+def test_alignment_of_an_absent_model_is_empty():
+    frame = pd.DataFrame({"elo": [0.6]})
+    assert q.align_predictions(frame, ["nope"]).empty
+
+
+def test_accuracy_is_a_proportion_not_a_percentage(con):
+    """It is multiplied up for display; storing it already scaled would
+    make it the only metric on the scorecard that is not a fraction."""
+    card = q.model_scorecard(con, 2000)
+    assert ((card["accuracy"] > 0.3) & (card["accuracy"] < 1.0)).all()

@@ -38,6 +38,18 @@ SERIES_LIGHT = ("#257de0", "#f47230", "#00b894", "#f2a600",
 SERIES_DARK = ("#338ced", "#e76624", "#00a888", "#d28e05",
                "#e24d8b", "#0aac23", "#9887ef", "#eb6263")
 
+# Magnitude is one hue, light to dark -- never the categorical set, and
+# never a rainbow. These are the blue ramp the categorical order's first
+# slot is drawn from, stepped for each surface.
+SEQUENTIAL_LIGHT = ("#eaf2fd", "#c7dcf9", "#9cc2f2", "#6ba4e9",
+                    "#3d85dd", "#1f66c4", "#124a93")
+SEQUENTIAL_DARK = ("#14263c", "#1a3759", "#1f4b7c", "#2462a4",
+                   "#2f7cc8", "#5a9ce0", "#8fbdee")
+
+# "Never played" is a state, not a quantity, so it gets a hue outside the
+# magnitude ramp. The palest blue would read as "once".
+NEVER_LIGHT, NEVER_DARK = "#f0e3cd", "#4a3a22"
+
 SURFACE_LIGHT, SURFACE_DARK = "#ffffff", "#191919"
 TEXT_LIGHT, TEXT_DARK = "#191919", "#efefef"
 MUTED_LIGHT, MUTED_DARK = "#666666", "#9c9c9c"
@@ -120,7 +132,8 @@ def _too_many(count: int, limit: int) -> str | None:
 def rating_timeline(df: pd.DataFrame, dark: bool = False,
                     value: str = "rating", label: str = "club_name",
                     title: str | None = None,
-                    y_title: str = "Rating") -> go.Figure:
+                    y_title: str = "Rating",
+                    hover_format: str = ".0f") -> go.Figure:
     """One line per club, end-of-season rating against season.
 
     Expects long form: a row per club per season.
@@ -137,7 +150,8 @@ def rating_timeline(df: pd.DataFrame, dark: bool = False,
         fig.add_trace(go.Scatter(
             x=block["season"], y=block[value], name=str(name),
             mode="lines", line=dict(color=t["series"][i], width=2),
-            hovertemplate=f"<b>{name}</b><br>%{{x}}: %{{y:.0f}}<extra></extra>",
+            hovertemplate=f"<b>{name}</b><br>%{{x}}: "
+                          f"%{{y:{hover_format}}}<extra></extra>",
         ))
 
     # Direct labels at the final point, so identity does not rest on colour.
@@ -386,4 +400,155 @@ def balance_vs_skill(df: pd.DataFrame, dark: bool = False) -> go.Figure:
     fig = _base(fig, dark, None,
                 "Competitive imbalance (Noll-Scully; 1.0 = coin toss)",
                 "Model skill", show_legend=False)
+    return fig
+
+
+# ---------------------------------------------------------------------------
+# Scorigami
+# ---------------------------------------------------------------------------
+
+
+def sequential(dark: bool = False) -> list:
+    """The magnitude ramp as Plotly colorscale stops."""
+    steps = SEQUENTIAL_DARK if dark else SEQUENTIAL_LIGHT
+    last = len(steps) - 1
+    return [[i / last, c] for i, c in enumerate(steps)]
+
+
+def scorigami_grid(df: pd.DataFrame, dark: bool = False,
+                   gaps: pd.DataFrame | None = None,
+                   max_score: int | None = None,
+                   height: int | None = None) -> go.Figure:
+    """Every scoreline ever played: winner's score across, loser's down.
+
+    **Winner on the horizontal axis.** Winning scores reach the high
+    eighties and losing scores stop around forty, so winner-vertical makes
+    a narrow column with dead space either side. Across, the same data is
+    a wide band that uses the width it is given.
+
+    **Loser's score increases downward**, so the diagonal runs top-left to
+    bottom-right and the blank half sits below it -- matching how a
+    scorigami grid is conventionally read.
+
+    **Winner-loser, not home-away.** 24-12 and 12-24 are the same
+    scoreline; a home-away grid splits them, halving every count and
+    doubling the apparent number of distinct scores. Draws land on the
+    diagonal and nothing can sit beyond it.
+
+    **Colour is log-scaled.** Counts run from one to several hundred, so a
+    linear ramp puts almost every cell in the lightest step. The colourbar
+    is labelled with real counts, not logs.
+
+    **Never-played scorelines are their own colour, not the palest blue.**
+    Passing `gaps` draws them in a warm tone underneath the counts, so
+    "never" and "once" are told apart by hue rather than by two
+    indistinguishable steps of the same ramp.
+    """
+    import numpy as np
+
+    t = _theme(dark)
+    if df.empty:
+        raise ValueError("no scorelines to plot")
+
+    top = int(max_score if max_score is not None
+              else df["winner_score"].max())
+    block = df[(df["winner_score"] <= top) & (df["loser_score"] <= top)]
+    if block.empty:
+        raise ValueError("no scorelines to plot within that range")
+
+    winners = list(range(top + 1))
+    losers = list(range(int(block["loser_score"].max()) + 1))
+    counts = np.full((len(losers), len(winners)), np.nan)
+    hover = [["" for _ in winners] for _ in losers]
+
+    for row in block.itertuples(index=False):
+        w, l = int(row.winner_score), int(row.loser_score)
+        counts[l][w] = row.occurrences
+        when = pd.to_datetime(row.first_date).strftime("%d %b %Y")
+        times = "once" if row.occurrences == 1 else f"{row.occurrences} times"
+        hover[l][w] = (
+            f"<b>{w}–{l}</b>{' (draw)' if row.is_draw else ''}<br>"
+            f"{times}<br>first: {row.first_winner} v {row.first_loser}"
+            f"<br>{when}")
+
+    fig = go.Figure()
+
+    # Gaps underneath, in a hue of their own. A flat one-value heatmap so
+    # the cells line up with the counts exactly at any zoom.
+    if gaps is not None and not gaps.empty:
+        inside = gaps[(gaps["winner_score"] <= top)
+                      & (gaps["loser_score"] <= max(losers))]
+        if not inside.empty:
+            flag = np.full((len(losers), len(winners)), np.nan)
+            for row in inside.itertuples(index=False):
+                flag[int(row.loser_score)][int(row.winner_score)] = 1
+            fig.add_trace(go.Heatmap(
+                z=flag, x=winners, y=losers,
+                colorscale=[[0, NEVER_DARK if dark else NEVER_LIGHT],
+                            [1, NEVER_DARK if dark else NEVER_LIGHT]],
+                showscale=False, xgap=1, ygap=1, hoverongaps=False,
+                hovertemplate="<b>%{x}–%{y}</b><br>never played"
+                              "<extra></extra>",
+            ))
+
+    fig.add_trace(go.Heatmap(
+        z=np.log10(counts), x=winners, y=losers,
+        customdata=hover,
+        hovertemplate="%{customdata}<extra></extra>",
+        colorscale=sequential(dark),
+        colorbar=dict(
+            title=dict(text="Times played",
+                       font=dict(color=t["muted"], size=12)),
+            tickvals=[0, 1, 2], ticktext=["1", "10", "100"],
+            tickfont=dict(color=t["muted"], size=11), outlinewidth=0,
+            thickness=14, len=0.7),
+        xgap=1, ygap=1, hoverongaps=False,
+    ))
+
+    # Square cells mean the HEIGHT decides the width, so it is derived from
+    # the aspect ratio against a typical wide-layout container rather than
+    # fixed. Too short and the grid floats in the middle of the page with
+    # dead space either side, which is what a flat 760 did to a 62x40 band.
+    if height is None:
+        height = max(320, min(820, int(1250 * len(losers) / len(winners))))
+    fig = _base(fig, dark, None, "Winner's score", "Loser's score",
+                height=height, show_legend=False)
+    fig.update_xaxes(showgrid=False, dtick=4, constrain="domain",
+                     range=[-0.5, len(winners) - 0.5])
+    fig.update_yaxes(showgrid=False, dtick=4, constrain="domain",
+                     autorange="reversed",
+                     scaleanchor="x", scaleratio=1)
+    return fig
+
+
+def scorigami_saturation(df: pd.DataFrame, dark: bool = False) -> go.Figure:
+    """The running stock of distinct scorelines.
+
+    One series, so no legend -- the axis names it. The flattening is the
+    point: the plausible scorelines get used up, which is why a new one is
+    now a rarity rather than a weekly event.
+    """
+    t = _theme(dark)
+    fig = go.Figure(go.Scatter(
+        x=df["season"], y=df["unique_total"], mode="lines",
+        line=dict(color=t["series"][0], width=2),
+        hovertemplate="<b>%{x}</b><br>%{y:,} distinct scorelines"
+                      "<extra></extra>",
+    ))
+    fig = _base(fig, dark, None, "Season", "Distinct scorelines",
+                height=340, show_legend=False)
+    return fig
+
+
+def scorigami_new_per_season(df: pd.DataFrame, dark: bool = False
+                             ) -> go.Figure:
+    """New scorelines per season: the same story as a rate."""
+    t = _theme(dark)
+    fig = go.Figure(go.Bar(
+        x=df["season"], y=df["new_scorelines"],
+        marker=dict(color=t["series"][0]),
+        hovertemplate="<b>%{x}</b><br>%{y} new<extra></extra>",
+    ))
+    fig = _base(fig, dark, None, "Season", "New scorelines",
+                height=300, show_legend=False)
     return fig

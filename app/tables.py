@@ -106,9 +106,9 @@ def _date_formats(df: pd.DataFrame) -> dict:
     spec = {c: (lambda v: "" if pd.isna(v) else v.strftime(DATE_FORMAT))
             for c in df.columns
             if pd.api.types.is_datetime64_any_dtype(df[c])}
-    if "home_win_probability" in df.columns:
-        spec["home_win_probability"] = (
-            lambda v: "" if pd.isna(v) else f"{v:.0%}")
+    for column in ("home_win_probability", "model_confidence"):
+        if column in df.columns:
+            spec[column] = lambda v: "" if pd.isna(v) else f"{v:.0%}"
     return spec
 
 
