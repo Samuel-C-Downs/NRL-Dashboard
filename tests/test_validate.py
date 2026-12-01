@@ -224,14 +224,27 @@ def test_themed_rounds_need_no_mapping(labels):
 
 
 def test_non_premiership_labels_need_no_mapping(labels):
-    """Trials and the grand final challenge are excluded by match_type."""
+    """Trials and the World Club Challenge are excluded by match_type."""
     from nrl.validate.checks import check_round_labels_are_mapped
     with (labels / "round_labels_observed.csv").open(
             "a", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(["nswrfl", "Cumberland Trial Match", "1"])
-        w.writerow(["nswrfl", "Grand Final Chall.", "12"])
+        w.writerow(["super-league", "World Club Challenge- Round 1", "10"])
     assert check_round_labels_are_mapped(labels).passed
+
+
+def test_the_challenge_decider_does_need_a_mapping(labels):
+    """It is a premiership finals match, so an unmapped one is an ERROR and
+    not something match_type quietly excludes. This is the check that would
+    have caught the label being treated as an exhibition."""
+    from nrl.validate.checks import check_round_labels_are_mapped
+    with (labels / "round_labels_observed.csv").open(
+            "a", newline="", encoding="utf-8") as fh:
+        csv.writer(fh).writerow(["nswrfl", "Grand Final Chall.", "12"])
+    result = check_round_labels_are_mapped(labels)
+    assert not result.passed
+    assert result.severity is Severity.ERROR
 
 
 def test_review_flagged_label_warns(labels):

@@ -58,10 +58,15 @@ _MONTH_HEADER = re.compile(
 _MATCH_TYPES: tuple[tuple[re.Pattern, str], ...] = (
     (re.compile(r"world\s*club", re.IGNORECASE), "world_club_challenge"),
     (re.compile(r"\btrial\b", re.IGNORECASE), "trial"),
-    # The old challenge match, where a minor premier could challenge the
-    # premiership winner. Treated as an exhibition rather than part of the
-    # premiership, so it stays out of ladders, finals counts and ratings.
-    (re.compile(r"grand\s*final\s*chall", re.IGNORECASE), "challenge"),
+    # NOTE: "Grand Final Chall." is NOT here, and was for a while. Under the
+    # Right of Challenge (1926-1953) a minor premier who lost the final could
+    # challenge for the title, and that challenge was the decider -- not an
+    # exhibition. All 12 in the source fall between 1930 and 1952, the label
+    # never appears in the modern game, and the 1930 instance is the match
+    # that made Western Suburbs premiers (27-2 over St George, 4 October).
+    # Excluding them handed the premiership to the wrong club in seven
+    # seasons, so they are ordinary premiership finals and the finals
+    # classifier gives them a stage of their own.
 )
 
 _MONTHS = {

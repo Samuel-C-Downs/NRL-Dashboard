@@ -325,3 +325,275 @@ def test_biggest_margins_are_sorted(con):
 def test_grand_final_counts_do_not_exceed_appearances(con):
     gf = q.records(con, top=10)["Most grand finals won"]
     assert (gf["won"] <= gf["appearances"]).all()
+
+
+# --- the honour roll ------------------------------------------------------
+
+
+def test_premierships_covers_every_season(con):
+    rows = q.premierships(con)
+    assert len(rows) == 37
+    assert rows["season"].is_monotonic_increasing
+
+
+def test_premierships_names_the_clubs(con):
+    """The query joins names so the page never has to map ids itself."""
+    row = q.premierships(con, 2015).iloc[0]
+    assert row["premier_club_name"]
+    assert row["minor_premier_club_name"]
+
+
+def test_stripped_season_has_a_winner_but_no_premier(con):
+    """The reference overrides strip 2007 and 2009, and the fixture happens
+    to have Penrith winning every grand final -- so those two seasons carry
+    a derived winner and no held title."""
+    for season in (2007, 2009):
+        row = q.premierships(con, season).iloc[0]
+        assert pd.isna(row["premier_club_id"]), season
+        assert row["derived_premier_club_id"] == "penrith"
+        assert row["status"] == "stripped"
+
+
+def test_honour_roll_counts_held_titles_not_match_wins(con):
+    roll = q.honour_roll(con)
+    penrith = roll[roll["club_id"].eq("penrith")].iloc[0]
+    assert penrith["grand_finals_won"] == 37
+    assert penrith["premierships"] == 35
+    assert penrith["titles_stripped"] == 2
+
+
+def test_honour_roll_lists_title_seasons(con):
+    roll = q.honour_roll(con)
+    penrith = roll[roll["club_id"].eq("penrith")].iloc[0]
+    seasons = penrith["title_seasons"].split(", ")
+    assert len(seasons) == 35
+    assert "2007" not in seasons          # stripped, so not a title held
+    assert "2008" in seasons
+
+
+def test_honour_roll_is_ordered_by_titles(con):
+    roll = q.honour_roll(con)
+    assert roll["premierships"].is_monotonic_decreasing
+
+
+def test_honour_roll_includes_clubs_with_no_titles_but_a_claim(con):
+    """A club that only ever topped the ladder still belongs on the page."""
+    roll = q.honour_roll(con)
+    titleless = roll[roll["premierships"].eq(0)]
+    assert not titleless.empty
+    # Each of them is on the page for a reason: a minor premiership, or a
+    # grand final won and then stripped.
+    assert ((titleless["minor_premierships"] > 0)
+            | (titleless["grand_finals_won"] > 0)).all()
+
+
+def test_honour_roll_roll_up_moves_titles_to_the_heir(con):
+    """St George's titles should count toward the Dragons when rolled up.
+
+    The fixture has no St George matches, so this checks the mechanism
+    rather than the history: no club may lose titles under a roll-up, and
+    the grand total must be preserved."""
+    flat = q.honour_roll(con)
+    rolled = q.honour_roll(con, roll_up=True)
+    assert flat["premierships"].sum() == rolled["premierships"].sum()
+    assert len(rolled) <= len(flat)
+
+
+def test_season_honours_returns_markers_for_a_ladder(con):
+    honours = q.season_honours(con, 2015)
+    assert honours["premier"] == "penrith"
+    assert honours["minor_premier"]
+    assert honours["finalists"]
+    assert honours["premier"] in honours["finalists"]
+
+
+def test_season_honours_of_a_stripped_season_has_no_premier(con):
+    honours = q.season_honours(con, 2007)
+    assert honours["premier"] is None
+    assert honours["derived_premier"] == "penrith"
+    assert honours["status"] == "stripped"
+    assert honours["note"]                      # the override explains why
+
+
+def test_season_honours_of_an_unknown_season_is_empty(con):
+    honours = q.season_honours(con, 1899)
+    assert honours["premier"] is None
+    assert honours["finalists"] == set()
+
+
+# --- season progression ---------------------------------------------------
+
+
+def test_progression_covers_every_club_and_round(con):
+    prog = q.ladder_progression(con, 2015)
+    assert prog["club_id"].nunique() == 8
+    assert prog["round_number"].nunique() == 7
+    assert len(prog) == 8 * 7
+
+
+def test_progression_is_cumulative(con):
+    """Competition points can only go up."""
+    prog = q.ladder_progression(con, 2015)
+    for club, block in prog.groupby("club_id"):
+        series = block.sort_values("round_number")["competition_points"]
+        assert series.is_monotonic_increasing, club
+
+
+def test_progression_matches_the_final_ladder(con):
+    """The last round of the progression has to agree with the ladder query,
+    or the page shows two different seasons on two different tabs."""
+    prog = q.ladder_progression(con, 2015)
+    last = prog[prog["round_number"].eq(prog["round_number"].max())]
+    ladder = q.ladder(con, 2015)
+    merged = last.merge(ladder, on="club_id", suffixes=("_p", "_l"))
+    assert len(merged) == len(ladder)
+    assert (merged["competition_points_p"]
+            == merged["competition_points_l"]).all()
+    assert (merged["differential_p"] == merged["differential_l"]).all()
+
+
+def test_progression_excludes_finals(con):
+    """The fixture gives every club 7 regular rounds plus a grand final for
+    two of them; the progression must stop at 7 matches played."""
+    prog = q.ladder_progression(con, 2015)
+    assert prog["played"].max() == 7
+
+
+def test_a_club_with_a_bye_carries_its_total_forward(con):
+    """Built on a club x round grid so a gap is a flat line, not a hole the
+    chart interpolates across."""
+    prog = q.ladder_progression(con, 2015)
+    counts = prog.groupby("club_id")["round_number"].nunique()
+    assert counts.nunique() == 1
+
+
+def test_ladder_position_starts_at_one(con):
+    prog = q.ladder_progression(con, 2015)
+    for rnd, block in prog.groupby("round_number"):
+        assert block["ladder_position"].min() == 1, rnd
+
+
+def test_points_scale_changes_the_progression(con):
+    two = q.ladder_progression(con, 2015, points_per_win=2)
+    three = q.ladder_progression(con, 2015, points_per_win=3)
+    assert (three["competition_points"].sum()
+            > two["competition_points"].sum())
+
+
+def test_progression_of_an_unknown_season_is_empty(con):
+    assert q.ladder_progression(con, 1899).empty
+
+
+# --- highlights -----------------------------------------------------------
+
+
+def test_highlights_returns_one_row_per_metric(con):
+    high = q.season_highlights(con, 2015)
+    assert len(high) == len(set(high["metric"]))
+    assert "Biggest blowout" in set(high["metric"])
+    assert "Closest finish" in set(high["metric"])
+
+
+def test_highlights_includes_the_upset_when_ratings_are_loaded(con):
+    high = q.season_highlights(con, 2015)
+    assert "Biggest upset" in set(high["metric"])
+
+
+def test_the_blowout_really_is_the_biggest(con):
+    high = q.season_highlights(con, 2015)
+    results = q.season_results(con, 2015)
+    blowout = high[high["metric"].eq("Biggest blowout")].iloc[0]
+    assert blowout["abs_margin"] == results["margin"].abs().max()
+
+
+def test_the_closest_finish_really_is_the_closest(con):
+    high = q.season_highlights(con, 2015)
+    results = q.season_results(con, 2015)
+    closest = high[high["metric"].eq("Closest finish")].iloc[0]
+    assert closest["abs_margin"] == results["margin"].abs().min()
+
+
+def test_the_upset_was_won_by_the_underdog(con):
+    """The winner has to be the club named first, or the tile reads as the
+    favourite having been beaten by itself."""
+    high = q.season_highlights(con, 2015)
+    upset = high[high["metric"].eq("Biggest upset")].iloc[0]
+    assert upset["home_score"] > upset["away_score"]
+    assert upset["value"] < 50
+
+
+def test_highlights_can_be_scoped_to_a_season_slug(con):
+    """1997 ran two premierships, so every season query takes a slug. The
+    upset tile reaches a ratings table that has no slug column of its own
+    and has to separate them through the match -- this failed in the app
+    while passing here, because the test never supplied one."""
+    high = q.season_highlights(con, 2015, season_slug="nrl-2015")
+    assert "Biggest upset" in set(high["metric"])
+    assert len(high) == 5
+
+
+def test_highlights_of_an_unknown_slug_are_empty(con):
+    assert q.season_highlights(con, 2015, season_slug="arl-2015").empty
+
+
+def test_highlights_can_be_scoped_to_a_round(con):
+    high = q.season_highlights(con, 2015, round_number=3)
+    assert not high.empty
+    assert set(high["round_label"]) == {"Round 3"}
+
+
+def test_highlights_of_an_empty_round_are_empty(con):
+    assert q.season_highlights(con, 2015, round_number=99).empty
+
+
+# --- predictions alongside results ----------------------------------------
+
+
+def test_results_carry_no_prediction_by_default(con):
+    assert "home_win_probability" not in q.season_results(con, 2015).columns
+
+
+def test_results_can_carry_a_model(con):
+    rows = q.season_results(con, 2015, model="elo")
+    for col in ("home_win_probability", "model_favourite", "model_correct"):
+        assert col in rows.columns
+    assert rows["home_win_probability"].notna().any()
+
+
+def test_an_unknown_model_is_refused(con):
+    """Rather than silently returning a table with no prediction in it."""
+    with pytest.raises(ValueError, match="unknown model"):
+        q.season_results(con, 2015, model="crystal_ball")
+
+
+def test_the_favourite_is_the_side_over_fifty_percent(con):
+    rows = q.season_results(con, 2015, model="elo").dropna(
+        subset=["home_win_probability"])
+    for row in rows.itertuples(index=False):
+        expected = row.home if row.home_win_probability >= 0.5 else row.away
+        assert row.model_favourite == expected
+
+
+def test_model_correct_agrees_with_the_scoreline(con):
+    rows = q.season_results(con, 2015, model="elo").dropna(
+        subset=["model_correct"])
+    assert not rows.empty
+    for row in rows.itertuples(index=False):
+        favoured_home = row.home_win_probability >= 0.5
+        home_won = row.home_score > row.away_score
+        assert bool(row.model_correct) == (favoured_home == home_won)
+
+
+def test_a_draw_is_neither_right_nor_wrong(con):
+    """The models are scored with a draw as half a win, so calling the
+    prediction right or wrong here would contradict that."""
+    rows = q.season_results(con, 2015, model="elo")
+    draws = rows[rows["home_score"].eq(rows["away_score"])]
+    if not draws.empty:
+        assert draws["model_correct"].isna().all()
+
+
+def test_available_models_lists_what_is_loaded(con):
+    models = q.available_models(con)
+    assert "elo" in models
+    assert all(m in q.PREDICTION_SOURCES for m in models)

@@ -29,6 +29,7 @@ import pandas as pd
 
 from ..config import GOLD_DIR, SILVER_DIR, current_season
 from .finals import FinalsClassifier, mark_neutral_venues
+from .premierships import build_premierships
 from .teams import ClubResolver, UnknownSlug
 
 log = logging.getLogger(__name__)
@@ -37,7 +38,8 @@ TABLES = ("dim_season", "dim_club", "dim_venue",
           "fct_match", "fct_team_match", "fct_match_other",
           "fct_elo", "fct_elo_season", "dim_home_advantage",
           "fct_attack_defence", "fct_attack_defence_season",
-          "fct_score_model", "dim_score_fit", "fct_score_club")
+          "fct_score_model", "dim_score_fit", "fct_score_club",
+          "dim_premiership")
 
 
 # ---------------------------------------------------------------------------
@@ -382,13 +384,18 @@ def build_all(matches, resolver: ClubResolver, season_refs: dict,
 
     team_match = build_fct_team_match(premiership.reset_index(drop=True))
 
+    fct_match = premiership.reset_index(drop=True)
     return {
-        "fct_match": premiership.reset_index(drop=True),
+        "fct_match": fct_match,
         "fct_match_other": other.reset_index(drop=True),
         "fct_team_match": team_match,
         "dim_club": build_dim_club(resolver, team_match),
         "dim_venue": build_dim_venue(matches),
         "dim_season": build_dim_season(all_matches, season_refs),
+        # The honour roll is not the same as the grand final results: a
+        # stripped title is a match won and a premiership not held.
+        "dim_premiership": build_premierships(
+            fct_match, team_match, season_refs),
     }
 
 

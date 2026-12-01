@@ -41,6 +41,7 @@ VIEWS = (
     "dim_club",
     "dim_venue",
     "dim_season",
+    "dim_premiership",
     "fct_elo",
     "fct_elo_season",
     "dim_home_advantage",
@@ -160,13 +161,58 @@ def ladder(con: duckdb.DuckDBPyConnection, season: int,
     """, params).df()
 
 
+# Where each model's home-side probability lives. The score model is
+# already match-oriented; the two rating models carry a row per side, so
+# the home one is selected.
+PREDICTION_SOURCES = {
+    "elo": "SELECT match_id, win_probability FROM fct_elo WHERE is_home",
+    "attack_defence": ("SELECT match_id, win_probability "
+                       "FROM fct_attack_defence WHERE is_home"),
+    "score_model": "SELECT match_id, win_probability FROM fct_score_model",
+}
+
+
 def season_results(con: duckdb.DuckDBPyConnection, season: int,
-                   season_slug: str | None = None) -> pd.DataFrame:
-    """Every match of a season in the order it was played."""
+                   season_slug: str | None = None,
+                   model: str | None = None) -> pd.DataFrame:
+    """Every match of a season in the order it was played.
+
+    With `model`, each row also carries what that model thought before the
+    match: the home side's win probability, which side it favoured, and
+    whether it was right. Every model here is strictly backward-looking --
+    the rating going into a match never sees that match -- so this is a
+    fair record of what was predicted, not a result dressed up as one.
+
+    `model_correct` is NULL for a draw and for a match with no score. A
+    draw is scored as half a win when the models are evaluated, so calling
+    the prediction right or wrong would contradict the scoring the rest of
+    the project uses.
+    """
     slug_filter = "AND m.season_slug = ?" if season_slug else ""
     params: list = [season]
     if season_slug:
         params.append(season_slug)
+
+    source = PREDICTION_SOURCES.get(model or "")
+    if model and model not in PREDICTION_SOURCES:
+        raise ValueError(f"unknown model {model!r}; "
+                         f"expected one of {sorted(PREDICTION_SOURCES)}")
+    available = source is not None and _source_table(model) in available_views(con)
+
+    prediction_cols = ("""
+             , p.win_probability                     AS home_win_probability
+             , CASE WHEN p.win_probability IS NULL THEN NULL
+                    WHEN p.win_probability >= 0.5 THEN h.short_name
+                    ELSE a.short_name END            AS model_favourite
+             , CASE WHEN p.win_probability IS NULL
+                      OR m.home_score IS NULL OR m.away_score IS NULL
+                      OR m.home_score = m.away_score THEN NULL
+                    ELSE (p.win_probability >= 0.5)
+                       = (m.home_score > m.away_score)
+               END                                   AS model_correct
+    """ if available else "")
+    prediction_join = (f"LEFT JOIN ({source}) p ON p.match_id = m.match_id"
+                       if available else "")
 
     return con.execute(f"""
         SELECT m.match_id, m.match_date, m.round_label, m.round_number,
@@ -176,13 +222,26 @@ def season_results(con: duckdb.DuckDBPyConnection, season: int,
                m.margin, m.is_draw, m.result_type,
                v.venue_name, m.is_neutral_venue,
                m.attendance, m.attendance_shared_by
+               {prediction_cols}
         FROM fct_match m
         LEFT JOIN dim_club h ON h.club_id = m.home_club_id
         LEFT JOIN dim_club a ON a.club_id = m.away_club_id
         LEFT JOIN dim_venue v USING (venue_id)
+        {prediction_join}
         WHERE m.season = ? {slug_filter}
         ORDER BY m.match_seq
     """, params).df()
+
+
+def _source_table(model: str | None) -> str:
+    return {"elo": "fct_elo", "attack_defence": "fct_attack_defence",
+            "score_model": "fct_score_model"}.get(model or "", "")
+
+
+def available_models(con: duckdb.DuckDBPyConnection) -> list[str]:
+    """Which models have ratings loaded, in the order they are offered."""
+    views = available_views(con)
+    return [m for m in PREDICTION_SOURCES if _source_table(m) in views]
 
 
 def recent_form(con: duckdb.DuckDBPyConnection, season: int,
@@ -516,3 +575,299 @@ def records(con: duckdb.DuckDBPyConnection, top: int = 10) -> dict[str, pd.DataF
     """).df()
 
     return out
+
+
+# ---------------------------------------------------------------------------
+# The honour roll
+# ---------------------------------------------------------------------------
+
+
+def premierships(con, season: int | None = None) -> pd.DataFrame:
+    """One row per season: who held the premiership, who topped the ladder.
+
+    `premier_club_id` is the title actually held and `derived_premier_club_id`
+    is who won the deciding match -- they differ wherever a title was
+    stripped, which is why both are carried through to the dashboard rather
+    than resolved here.
+    """
+    where = "WHERE p.season = ?" if season is not None else ""
+    params = [season] if season is not None else []
+    return con.execute(f"""
+        SELECT p.season,
+               p.season_slug,
+               p.era,
+               p.premier_club_id,
+               pc.club_name       AS premier_club_name,
+               pc.short_name      AS premier_short_name,
+               p.derived_premier_club_id,
+               dc.club_name       AS derived_premier_club_name,
+               p.minor_premier_club_id,
+               mc.club_name       AS minor_premier_club_name,
+               mc.short_name      AS minor_premier_short_name,
+               p.premier_was_minor_premier,
+               p.decided_by,
+               p.decider_match_id,
+               p.status,
+               p.confidence,
+               p.finalists,
+               p.finalist_count,
+               p.note
+        FROM dim_premiership p
+        LEFT JOIN dim_club pc ON pc.club_id = p.premier_club_id
+        LEFT JOIN dim_club dc ON dc.club_id = p.derived_premier_club_id
+        LEFT JOIN dim_club mc ON mc.club_id = p.minor_premier_club_id
+        {where}
+        ORDER BY p.season
+    """, params).df()
+
+
+def honour_roll(con, roll_up: bool = False) -> pd.DataFrame:
+    """Titles per club, held and on-field, most decorated first.
+
+    `roll_up` counts a predecessor's titles against the club that inherits
+    its history, which is the right total for "how many have the Dragons
+    won" and the wrong one for "how many have St George won". Both are
+    offered because the dashboard asks both.
+    """
+    key = "c.heritage_club_id" if roll_up else "c.club_id"
+    return con.execute(f"""
+        WITH held AS (
+            SELECT {key} AS club_id, p.season
+            FROM dim_premiership p JOIN dim_club c
+                 ON c.club_id = p.premier_club_id
+        ), on_field AS (
+            SELECT {key} AS club_id, p.season
+            FROM dim_premiership p JOIN dim_club c
+                 ON c.club_id = p.derived_premier_club_id
+        ), minor AS (
+            SELECT {key} AS club_id, p.season
+            FROM dim_premiership p JOIN dim_club c
+                 ON c.club_id = p.minor_premier_club_id
+        ), ids AS (
+            SELECT club_id FROM held
+            UNION SELECT club_id FROM on_field
+            UNION SELECT club_id FROM minor
+        )
+        SELECT i.club_id,
+               c.club_name,
+               c.short_name,
+               c.status,
+               count(DISTINCT h.season)                    AS premierships,
+               count(DISTINCT o.season)                    AS grand_finals_won,
+               count(DISTINCT m.season)                    AS minor_premierships,
+               -- Won on the field and not held. Non-zero only where a title
+               -- was stripped, so it is the column that keeps Melbourne's
+               -- two grand finals from reading as two premierships.
+               greatest(count(DISTINCT o.season)
+                        - count(DISTINCT h.season), 0)     AS titles_stripped,
+               min(h.season)                               AS first_title,
+               max(h.season)                               AS last_title,
+               string_agg(DISTINCT h.season::VARCHAR, ', '
+                          ORDER BY h.season::VARCHAR)      AS title_seasons
+        FROM ids i
+        JOIN dim_club c ON c.club_id = i.club_id
+        LEFT JOIN held     h ON h.club_id = i.club_id
+        LEFT JOIN on_field o ON o.club_id = i.club_id
+        LEFT JOIN minor    m ON m.club_id = i.club_id
+        GROUP BY 1, 2, 3, 4
+        ORDER BY premierships DESC, grand_finals_won DESC, c.club_name
+    """).df()
+
+
+def season_honours(con, season: int) -> dict:
+    """The markers one season's ladder needs: premier, minor premier,
+    finalists. Returned as plain values because the caller is decorating a
+    table rather than joining a frame."""
+    rows = premierships(con, season)
+    if rows.empty:
+        return {"premier": None, "minor_premier": None, "finalists": set(),
+                "status": None, "note": "", "derived_premier": None}
+    row = rows.iloc[0]
+    finalists = [f for f in str(row["finalists"] or "").split("|") if f]
+    return {
+        "premier": row["premier_club_id"] if pd.notna(row["premier_club_id"]) else None,
+        "derived_premier": (row["derived_premier_club_id"]
+                            if pd.notna(row["derived_premier_club_id"]) else None),
+        "minor_premier": (row["minor_premier_club_id"]
+                          if pd.notna(row["minor_premier_club_id"]) else None),
+        "finalists": set(finalists),
+        "status": row["status"],
+        "note": row["note"] or "",
+    }
+
+
+# ---------------------------------------------------------------------------
+# Season progression and highlights
+# ---------------------------------------------------------------------------
+
+PROGRESSION_METRICS = {
+    "competition_points": "Competition points",
+    "differential": "Point differential",
+    "points_for": "Points for",
+    "points_against": "Points against",
+    "ladder_position": "Ladder position",
+}
+
+
+def ladder_progression(con: duckdb.DuckDBPyConnection, season: int,
+                       season_slug: str | None = None,
+                       points_per_win: int = 2,
+                       points_per_draw: int = 1) -> pd.DataFrame:
+    """Every club's cumulative season, round by round.
+
+    Built on a club x round grid rather than on the matches alone, so a club
+    with a bye carries its total forward instead of leaving a gap the line
+    chart would interpolate across. Ladder position is computed per round on
+    the modern tiebreak (points, then differential, then points scored),
+    which is a simplification for the early decades -- it is a visual
+    ordering, not a claim about how a 1920s ladder was separated.
+
+    Finals are excluded: they decide the premiership, not the ladder.
+    """
+    slug_filter = "AND t.season_slug = ?" if season_slug else ""
+    params: list = [season]
+    if season_slug:
+        params.append(season_slug)
+    params += [points_per_win, points_per_draw]
+
+    return con.execute(f"""
+        WITH played AS (
+            SELECT t.club_id, t.round_number, t.result,
+                   t.points_for, t.points_against
+            FROM fct_team_match t
+            WHERE t.season = ?
+              {slug_filter}
+              AND t.match_type = 'premiership'
+              AND t.result_type = 'played'
+              AND NOT coalesce(t.is_finals, FALSE)
+              AND t.round_number IS NOT NULL
+        ), per_round AS (
+            SELECT club_id, round_number,
+                   sum(CASE result WHEN 'W' THEN ?
+                                   WHEN 'D' THEN ? ELSE 0 END) AS pts,
+                   sum(points_for)     AS pf,
+                   sum(points_against) AS pa,
+                   count(*)            AS matches
+            FROM played GROUP BY 1, 2
+        ), grid AS (
+            -- Clubs crossed with rounds, so a bye is a carried total and
+            -- not a hole in the line.
+            SELECT c.club_id, r.round_number
+            FROM (SELECT DISTINCT club_id FROM played) c
+            CROSS JOIN (SELECT DISTINCT round_number FROM played) r
+        ), running AS (
+            SELECT g.club_id, g.round_number,
+                   sum(coalesce(p.pts, 0)) OVER w     AS competition_points,
+                   sum(coalesce(p.pf, 0)) OVER w      AS points_for,
+                   sum(coalesce(p.pa, 0)) OVER w      AS points_against,
+                   sum(coalesce(p.matches, 0)) OVER w AS played
+            FROM grid g
+            LEFT JOIN per_round p
+                   ON p.club_id = g.club_id
+                  AND p.round_number = g.round_number
+            WINDOW w AS (PARTITION BY g.club_id ORDER BY g.round_number)
+        )
+        SELECT r.club_id, c.club_name, c.short_name,
+               r.round_number, r.played,
+               r.competition_points,
+               r.points_for, r.points_against,
+               r.points_for - r.points_against AS differential,
+               rank() OVER (PARTITION BY r.round_number
+                            ORDER BY r.competition_points DESC,
+                                     r.points_for - r.points_against DESC,
+                                     r.points_for DESC) AS ladder_position
+        FROM running r
+        JOIN dim_club c ON c.club_id = r.club_id
+        ORDER BY r.club_id, r.round_number
+    """, params).df()
+
+
+def season_highlights(con: duckdb.DuckDBPyConnection, season: int,
+                      season_slug: str | None = None,
+                      round_number: int | None = None) -> pd.DataFrame:
+    """The matches worth pointing at: closest, biggest, loudest, least
+    expected.
+
+    One row per highlight so the page can lay them out as tiles without
+    knowing which ones exist. The upset needs a model and is omitted when
+    no ratings are loaded, rather than failing the whole panel.
+    """
+    filters = ["m.season = ?", "m.result_type = 'played'",
+               "m.match_type = 'premiership'"]
+    params: list = [season]
+    if season_slug:
+        filters.append("m.season_slug = ?")
+        params.append(season_slug)
+    if round_number is not None:
+        filters.append("m.round_number = ?")
+        params.append(round_number)
+    where = " AND ".join(filters)
+
+    base = f"""
+        SELECT m.match_id, m.match_date, m.round_label,
+               h.short_name AS home, m.home_score,
+               a.short_name AS away, m.away_score,
+               abs(m.margin) AS abs_margin,
+               m.home_score + m.away_score AS total_points,
+               m.attendance, m.attendance_share,
+               v.venue_name
+        FROM fct_match m
+        JOIN dim_club h ON h.club_id = m.home_club_id
+        JOIN dim_club a ON a.club_id = m.away_club_id
+        LEFT JOIN dim_venue v ON v.venue_id = m.venue_id
+        WHERE {where}
+    """
+
+    parts = [
+        ("Biggest blowout", "abs_margin DESC", "abs_margin", " pt margin"),
+        ("Highest scoring", "total_points DESC", "total_points", " points"),
+        ("Closest finish", "abs_margin ASC, total_points DESC",
+         "abs_margin", " pt margin"),
+        ("Biggest crowd", "attendance DESC NULLS LAST", "attendance",
+         " at the ground"),
+    ]
+    frames = []
+    for title, order, value_col, unit in parts:
+        row = con.execute(f"""
+            SELECT '{title}' AS metric, {value_col} AS value,
+                   '{unit}' AS unit, *
+            FROM ({base}) t ORDER BY {order} LIMIT 1
+        """, params).df()
+        frames.append(row)
+
+    # The upset is model-derived, so it is optional in a way the rest are not.
+    if "fct_elo" in available_views(con):
+        upset_filters = ["r.season = ?", "r.margin > 0"]
+        upset_params: list = [season]
+        if season_slug:
+            # fct_elo carries no season_slug; 1997's two premierships are
+            # separated through the match it joins to.
+            upset_filters.append("m.season_slug = ?")
+            upset_params.append(season_slug)
+        if round_number is not None:
+            upset_filters.append("m.round_number = ?")
+            upset_params.append(round_number)
+        frames.append(con.execute(f"""
+            SELECT 'Biggest upset' AS metric,
+                   round(100 * r.win_probability, 1) AS value,
+                   '% chance, and won' AS unit,
+                   m.match_id, m.match_date, m.round_label,
+                   w.short_name AS home, greatest(m.home_score, m.away_score)
+                                         AS home_score,
+                   l.short_name AS away, least(m.home_score, m.away_score)
+                                         AS away_score,
+                   abs(m.margin) AS abs_margin,
+                   m.home_score + m.away_score AS total_points,
+                   m.attendance, m.attendance_share, v.venue_name
+            FROM fct_elo r
+            JOIN fct_match m ON m.match_id = r.match_id
+            JOIN dim_club w ON w.club_id = r.club_id
+            JOIN dim_club l ON l.club_id = r.opponent_club_id
+            LEFT JOIN dim_venue v ON v.venue_id = m.venue_id
+            WHERE {" AND ".join(upset_filters)}
+            ORDER BY r.win_probability
+            LIMIT 1
+        """, upset_params).df())
+
+    out = pd.concat(frames, ignore_index=True)
+    return out[out["match_id"].notna()].reset_index(drop=True)

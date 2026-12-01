@@ -47,8 +47,8 @@ def test_regular_season_rounds_have_no_stage(fc):
 def test_grand_final_and_its_replay_share_a_stage(fc):
     """A drawn grand final was replayed; both are grand finals.
 
-    'Grand Final Chall.' is deliberately NOT here -- it is classified as a
-    show match by match_type, so it never reaches a finals stage."""
+    'Grand Final Chall.' is a stage of its own, not a grand final: it was
+    the Right of Challenge decider played after the final."""
     for label in ("Grand Final", "Grand Final Rep."):
         assert fc.stage_of(label).stage == "grand_final"
 
@@ -227,17 +227,38 @@ def test_annotate_adds_round_theme(fc):
 # --- the grand final challenge --------------------------------------------
 
 
-def test_grand_final_challenge_is_not_a_premiership_match():
-    """Decided: a show match outside both the premiership and the finals."""
+def test_grand_final_challenge_is_a_premiership_match():
+    """It decided the title, so it cannot be filtered out as an exhibition.
+
+    1951 is the clearest case: Manly won the final, South Sydney were minor
+    premiers, and Souths won the challenge 42-14 and the premiership."""
     from nrl.parse.matches import classify_match_type
-    assert classify_match_type("Grand Final Chall.") == "challenge"
+    assert classify_match_type("Grand Final Chall.") == "premiership"
     assert classify_match_type("Grand Final") == "premiership"
     assert classify_match_type("Grand Final Rep.") == "premiership"
 
 
-def test_challenge_match_gets_no_finals_stage(fc):
+def test_challenge_match_is_a_decider_stage(fc):
     df = matches([row(1, 1951, "souths", "manly-warringah", 5,
-                      "Grand Final Chall.", mt="challenge")])
+                      "Grand Final Chall.")])
     out = fc.annotate(df)
-    assert pd.isna(out.loc[0, "finals_stage"])
-    assert not bool(out.loc[0, "is_decider"])
+    assert out.loc[0, "finals_stage"] == "challenge_final"
+    assert bool(out.loc[0, "is_decider"])
+
+
+def test_challenge_outranks_the_final(fc):
+    """stage_order has to put the challenge above the final and the grand
+    final, because it was played after them."""
+    assert (fc.stage_of("Grand Final Chall.").stage_order
+            > fc.stage_of("Final").stage_order)
+    assert (fc.stage_of("Grand Final Chall.").stage_order
+            > fc.stage_of("Grand Final").stage_order)
+
+
+def test_challenge_match_is_not_treated_as_a_home_match(fc):
+    """A decider at a designated ground, like a grand final."""
+    from nrl.transform import mark_neutral_venues
+    df = matches([row(1, 1951, "souths", "manly-warringah", 5,
+                      "Grand Final Chall.")])
+    out = mark_neutral_venues(fc.annotate(df))
+    assert bool(out.loc[0, "is_neutral_venue"])

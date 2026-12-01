@@ -37,6 +37,13 @@ from .elo import (
     expected_score,
     peak_ratings,
 )
+from .premierships import (
+    PremiershipOverride,
+    build_premierships,
+    honour_roll,
+    load_overrides,
+    regular_season_ladder,
+)
 from .score_model import (
     ScoreFit,
     ScoreModel,
@@ -72,6 +79,11 @@ __all__ = [
     "build_ad_season",
     "best_by_dimension",
     "league_scoring_rate",
+    "build_premierships",
+    "honour_roll",
+    "load_overrides",
+    "regular_season_ladder",
+    "PremiershipOverride",
     "ScoreModel",
     "ScoreModelConfig",
     "ScoreFit",

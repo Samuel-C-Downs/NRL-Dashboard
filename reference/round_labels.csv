@@ -17,7 +17,7 @@ Semi Finals,semi_final,2,no,certain,Plural spelling of Semi Final; same stage
 Minor Semi Rep.,semi_final,2,no,certain,Replay of a drawn minor semi
 Prelim Final,preliminary_final,3,no,certain,Winner advances to the grand final
 Elim Prelim Final,preliminary_final,3,no,certain,
-Final,final,4,yes,preliminary_final,"Early-era decider. In some seasons this was the premiership-deciding match and in others a step before it -- worth a per-season check before trusting is_decider"
+Final,final,4,yes,certain,"RESOLVED: the early-era decider, and is_decider=yes is correct. It decides 20 seasons (1908-1953); in 17 the minor premier won it anyway, and the three where it differs -- 1928 Souths, 1934 Wests, 1941 St George -- match the published record. The seasons where the final's winner was NOT the premier are the ones a challenge followed, which challenge_final now outranks."
 Grand Final,grand_final,5,yes,certain,
-Grand Final Chall.,challenge,-1,no,decided,"DECIDED: treated as a show match outside both the premiership and the finals series, so it is excluded from ladders, finals counts and ratings by match_type. Kept here to record the decision; annotate() never reaches it."
+Grand Final Chall.,challenge_final,6,yes,certain,"The Right of Challenge decider (1926-1953): the minor premier, having lost the final, could challenge for the title. Played AFTER the final, so it outranks it -- stage_order 6 is above the grand final deliberately. 12 instances, 1930-1952. Previously treated as a show match, which gave the premiership to the wrong club in 1930, 1932, 1942, 1943, 1948, 1951 and 1952."
 Grand Final Rep.,grand_final,5,yes,certain,Replay of a drawn grand final

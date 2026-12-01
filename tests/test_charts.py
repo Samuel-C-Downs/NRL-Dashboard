@@ -188,3 +188,97 @@ def test_calibration_includes_the_reference_diagonal():
     fig = charts.calibration_chart(df)
     assert fig.data[0].name == "Perfect calibration"
     assert list(fig.data[0].x) == [0, 1]
+
+
+# --- the progression chart ------------------------------------------------
+
+
+def progression_frame(clubs=("penrith", "melbourne", "brisbane"), rounds=6):
+    rows = []
+    for i, club in enumerate(clubs):
+        for rnd in range(1, rounds + 1):
+            rows.append({"club_id": club, "short_name": club.title(),
+                         "round_number": rnd,
+                         "competition_points": 2 * rnd - i,
+                         "ladder_position": i + 1})
+    return pd.DataFrame(rows)
+
+
+def test_progression_draws_every_club():
+    fig = charts.progression_chart(progression_frame())
+    assert len(fig.data) == 3
+
+
+def test_unhighlighted_clubs_are_muted_and_unlegended():
+    """Context, not competition for attention."""
+    fig = charts.progression_chart(progression_frame(), highlight=("penrith",))
+    muted = [tr for tr in fig.data if tr.showlegend is False]
+    assert len(muted) == 2
+    assert all(tr.line.width == 1 for tr in muted)
+    assert all(tr.opacity and tr.opacity < 0.5 for tr in muted)
+
+
+def test_a_muted_club_keeps_its_hover():
+    """Nothing is hidden -- an unselected club can still be read off."""
+    fig = charts.progression_chart(progression_frame(), highlight=("penrith",))
+    muted = [tr for tr in fig.data if tr.showlegend is False]
+    assert all(tr.hovertemplate for tr in muted)
+
+
+def test_highlighted_clubs_take_the_palette_in_order():
+    fig = charts.progression_chart(progression_frame(),
+                                   highlight=("melbourne", "penrith"))
+    picked = [tr for tr in fig.data if tr.showlegend is not False]
+    assert [tr.line.color for tr in picked] == list(charts.SERIES_LIGHT[:2])
+
+
+def test_highlighted_clubs_are_directly_labelled():
+    """So identity never rests on colour alone."""
+    fig = charts.progression_chart(progression_frame(),
+                                   highlight=("melbourne", "penrith"))
+    labelled = {a.text for a in fig.layout.annotations}
+    assert labelled == {"Melbourne", "Penrith"}
+
+
+def test_more_than_four_highlights_is_refused():
+    frame = progression_frame(("a", "b", "c", "d", "e", "f"))
+    with pytest.raises(ValueError, match="exceeds"):
+        charts.progression_chart(frame,
+                                 highlight=("a", "b", "c", "d", "e"))
+
+
+def test_duplicate_highlights_collapse():
+    fig = charts.progression_chart(progression_frame(),
+                                   highlight=("penrith", "penrith"))
+    picked = [tr for tr in fig.data if tr.showlegend is not False]
+    assert len(picked) == 1
+
+
+def test_a_bump_chart_puts_first_place_at_the_top():
+    fig = charts.progression_chart(progression_frame(),
+                                   value="ladder_position",
+                                   y_title="Ladder position")
+    assert fig.layout.yaxis.autorange == "reversed"
+
+
+def test_points_chart_is_not_reversed():
+    fig = charts.progression_chart(progression_frame())
+    assert fig.layout.yaxis.autorange != "reversed"
+
+
+def test_axis_titles_get_room_beneath_them():
+    """A bottom margin of 16px puts the x-axis title on top of its own tick
+    labels; this was visible on the ladder chart before it was caught."""
+    fig = charts.ladder_bar(pd.DataFrame({
+        "short_name": ["Penrith", "Melbourne"],
+        "competition_points": [40, 32]}))
+    assert fig.layout.margin.b >= 40
+
+
+def test_category_labels_are_not_clipped():
+    """Long club names on a horizontal bar need automargin, or Plotly cuts
+    them to the fixed left margin -- "Canterbury-Bankstown" became "ns"."""
+    fig = charts.ladder_bar(pd.DataFrame({
+        "short_name": ["Canterbury-Bankstown Bulldogs", "Melbourne"],
+        "competition_points": [40, 32]}))
+    assert fig.layout.yaxis.automargin

@@ -56,7 +56,7 @@ with left:
         st.info("Run the model scripts to populate this chart.")
     else:
         st.plotly_chart(charts.balance_vs_skill(paired, app_data.dark_mode()),
-                        use_container_width=True, theme=None)
+                        width="stretch", theme=None)
         correlation = paired["noll_scully"].corr(paired["skill"])
         st.caption(
             f"Correlation across {len(paired)} seasons: r = "
@@ -69,14 +69,14 @@ with left:
             st.dataframe(
                 paired[["season", "matches", "clubs", "noll_scully",
                         "home_win_rate", "brier", "skill"]],
-                use_container_width=True, hide_index=True)
+                width="stretch", hide_index=True)
 
 with right:
     st.subheader("Longest-running clubs")
     st.dataframe(
         played[["club_name", "first_season", "last_season", "matches",
                 "wins", "losses"]].head(12),
-        use_container_width=True, hide_index=True,
+        width="stretch", hide_index=True,
         column_config={
             "club_name": "Club",
             "first_season": st.column_config.NumberColumn("From", format="%d"),

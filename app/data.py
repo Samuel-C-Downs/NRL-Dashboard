@@ -90,8 +90,14 @@ def ladder(season: int, season_slug: str | None = None,
 
 
 @st.cache_data(show_spinner=False)
-def season_results(season: int, season_slug: str | None = None) -> pd.DataFrame:
-    return q.season_results(connection(), season, season_slug)
+def season_results(season: int, season_slug: str | None = None,
+                   model: str | None = None) -> pd.DataFrame:
+    return q.season_results(connection(), season, season_slug, model)
+
+
+@st.cache_data(show_spinner=False)
+def available_models() -> list[str]:
+    return q.available_models(connection())
 
 
 @st.cache_data(show_spinner=False)
@@ -147,6 +153,35 @@ def home_advantage_history() -> pd.DataFrame:
 @st.cache_data(show_spinner=False)
 def records(top: int = 10) -> dict[str, pd.DataFrame]:
     return q.records(connection(), top)
+
+
+@st.cache_data(show_spinner=False)
+def ladder_progression(season: int, season_slug: str | None = None,
+                       points_per_win: int = 2) -> pd.DataFrame:
+    return q.ladder_progression(connection(), season, season_slug,
+                                points_per_win=points_per_win)
+
+
+@st.cache_data(show_spinner=False)
+def season_highlights(season: int, season_slug: str | None = None,
+                      round_number: int | None = None) -> pd.DataFrame:
+    return q.season_highlights(connection(), season, season_slug,
+                               round_number)
+
+
+@st.cache_data(show_spinner=False)
+def premierships(season: int | None = None) -> pd.DataFrame:
+    return q.premierships(connection(), season)
+
+
+@st.cache_data(show_spinner=False)
+def honour_roll(roll_up: bool = False) -> pd.DataFrame:
+    return q.honour_roll(connection(), roll_up=roll_up)
+
+
+@st.cache_data(show_spinner=False)
+def season_honours(season: int) -> dict:
+    return q.season_honours(connection(), season)
 
 
 @st.cache_data(show_spinner=False)

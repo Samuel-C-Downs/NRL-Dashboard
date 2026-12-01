@@ -78,7 +78,12 @@ def _base(fig: go.Figure, dark: bool, title: str | None = None,
         plot_bgcolor=t["surface"],
         font=dict(color=t["text"], size=13),
         height=height,
-        margin=dict(l=16, r=16, t=48 if title else 16, b=16),
+        # Bottom margin has to clear the tick labels AND the axis title,
+        # or the title lands on top of the numbers. automargin below grows
+        # these further when a categorical axis has long labels -- without
+        # it a horizontal bar chart clips club names to "ns" and "ra".
+        margin=dict(l=16, r=16, t=48 if title else 16,
+                    b=48 if x_title else 16),
         showlegend=show_legend,
         legend=dict(orientation="h", yanchor="bottom", y=1.02,
                     xanchor="left", x=0,
@@ -88,7 +93,12 @@ def _base(fig: go.Figure, dark: bool, title: str | None = None,
     )
     axis = dict(gridcolor=t["grid"], zerolinecolor=t["grid"],
                 linecolor=t["grid"], tickfont=dict(color=t["muted"], size=12),
-                title_font=dict(color=t["muted"], size=12))
+                title_font=dict(color=t["muted"], size=12),
+                # automargin grows the margin to fit long category labels;
+                # title_standoff keeps the axis title off its own tick
+                # labels. Both are needed -- with automargin alone the
+                # titles were drawn straight over the numbers.
+                automargin=True, title_standoff=16)
     fig.update_xaxes(title=x_title, showgrid=False, **axis)
     fig.update_yaxes(title=y_title, showgrid=True, **axis)
     return fig
@@ -146,6 +156,78 @@ def rating_timeline(df: pd.DataFrame, dark: bool = False,
     fig = _base(fig, dark, title, "Season", y_title,
                 show_legend=len(names) >= 2)
     fig.update_layout(hovermode="x unified")
+    return fig
+
+
+def progression_chart(df: pd.DataFrame, dark: bool = False,
+                      highlight: tuple[str, ...] = (),
+                      value: str = "competition_points",
+                      y_title: str = "Competition points",
+                      label: str = "short_name",
+                      key: str = "club_id") -> go.Figure:
+    """A season round by round, with up to four clubs picked out.
+
+    Sixteen lines in sixteen colours is not a chart, it is a colour-matching
+    puzzle: the palette only validates eight hues, and even four is hard to
+    track across a crossing bundle. So the whole competition is drawn in
+    grey for context and the selected clubs are drawn over it in the
+    validated order, labelled at their final point. Identity never rests on
+    colour -- every highlighted line carries its own name.
+
+    Nothing is hidden. A muted line keeps its hover, so a club not selected
+    can still be read off the chart.
+    """
+    t = _theme(dark)
+    highlight = tuple(dict.fromkeys(highlight))
+    problem = _too_many(len(highlight), DIRECT_LABEL_LIMIT)
+    if problem:
+        raise ValueError(problem)
+
+    reverse = value == "ladder_position"
+    fig = go.Figure()
+
+    # Context first, so the selected lines sit on top of it.
+    for club in dict.fromkeys(df[key]):
+        if club in highlight:
+            continue
+        block = df[df[key].eq(club)].sort_values("round_number")
+        if block.empty:
+            continue
+        name = str(block.iloc[0][label])
+        fig.add_trace(go.Scatter(
+            x=block["round_number"], y=block[value], name=name,
+            mode="lines", line=dict(color=t["muted"], width=1),
+            opacity=0.35, showlegend=False,
+            hovertemplate=f"{name}<br>round %{{x}}: %{{y:.0f}}<extra></extra>",
+        ))
+
+    for i, club in enumerate(highlight):
+        block = df[df[key].eq(club)].sort_values("round_number")
+        if block.empty:
+            continue
+        name = str(block.iloc[0][label])
+        fig.add_trace(go.Scatter(
+            x=block["round_number"], y=block[value], name=name,
+            mode="lines", line=dict(color=t["series"][i], width=2),
+            hovertemplate=f"<b>{name}</b><br>round %{{x}}: "
+                          f"%{{y:.0f}}<extra></extra>",
+        ))
+        last = block.iloc[-1]
+        fig.add_annotation(
+            x=last["round_number"], y=last[value], text=name,
+            showarrow=False, xanchor="left", xshift=8,
+            font=dict(color=t["series"][i], size=12),
+        )
+
+    fig = _base(fig, dark, None, "Round", y_title,
+                show_legend=len(highlight) >= 2)
+    if reverse:
+        # Position 1 belongs at the top; a bump chart read upside down is
+        # worse than no bump chart.
+        fig.update_yaxes(autorange="reversed", dtick=1)
+    # Room on the right for the direct labels.
+    fig.update_xaxes(range=[df["round_number"].min() - 0.5,
+                            df["round_number"].max() + 2.5])
     return fig
 
 

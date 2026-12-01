@@ -234,7 +234,12 @@ def mark_neutral_venues(fct_match: pd.DataFrame,
     ]
     out["home_club_at_home"] = at_home
 
-    is_grand_final = (out["finals_stage"].eq("grand_final")
+    # Both are championship deciders played at a designated ground rather
+    # than a home ground, so neither is treated as a home match. 12 challenge
+    # matches, immaterial to the ratings either way -- the point is that the
+    # two stages are the same kind of event.
+    is_grand_final = (out["finals_stage"].isin(("grand_final",
+                                                "challenge_final"))
                       if "finals_stage" in out.columns
                       else pd.Series(False, index=out.index))
 
