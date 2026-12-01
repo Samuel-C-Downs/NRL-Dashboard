@@ -60,7 +60,9 @@ def main() -> None:
 
     print("\n--- home advantage by decade ---")
     print(con.execute("""
-        SELECT cast(season / 10 AS INTEGER) * 10 AS decade,
+        -- // floors. CAST(season/10 AS INTEGER) ROUNDS, which silently
+        -- shifted every bucket: 2027 landed in 2030.
+        SELECT (season // 10) * 10 AS decade,
                count(*) AS matches,
                round(100.0 * count(*) FILTER (WHERE margin > 0) / count(*), 1) AS home_win_pct,
                round(100.0 * count(*) FILTER (WHERE is_draw) / count(*), 1) AS draw_pct,
@@ -93,7 +95,9 @@ def main() -> None:
 
     print("\n--- neutral-venue share by decade ---")
     print(con.execute("""
-        SELECT cast(season / 10 AS INTEGER) * 10 AS decade,
+        -- // floors. CAST(season/10 AS INTEGER) ROUNDS, which silently
+        -- shifted every bucket: 2027 landed in 2030.
+        SELECT (season // 10) * 10 AS decade,
                count(*) AS matches,
                round(100.0 * count(*) FILTER (WHERE is_neutral_venue)
                      / count(*), 1) AS neutral_pct

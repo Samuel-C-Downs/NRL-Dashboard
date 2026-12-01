@@ -8,6 +8,13 @@ from .marts import (
     build_fct_team_match,
     write_parquet,
 )
+from .attack_defence import (
+    AttackDefenceConfig,
+    AttackDefenceModel,
+    best_by_dimension,
+    build_ad_season,
+    league_scoring_rate,
+)
 from .balance import brier_skill_score, competitive_balance
 from .finals import (
     FinalsClassifier,
@@ -26,8 +33,17 @@ from .elo import (
     build_elo_season,
     calibration,
     evaluate,
+    murphy_decomposition,
     expected_score,
     peak_ratings,
+)
+from .score_model import (
+    ScoreFit,
+    ScoreModel,
+    ScoreModelConfig,
+    margin_distribution,
+    outcome_probabilities,
+    score_pmf,
 )
 from .teams import Club, ClubResolver, LineageEdge, UnknownSlug
 
@@ -51,6 +67,17 @@ __all__ = [
     "peak_ratings",
     "biggest_upsets",
     "competitive_balance",
+    "AttackDefenceConfig",
+    "AttackDefenceModel",
+    "build_ad_season",
+    "best_by_dimension",
+    "league_scoring_rate",
+    "ScoreModel",
+    "ScoreModelConfig",
+    "ScoreFit",
+    "score_pmf",
+    "outcome_probabilities",
+    "margin_distribution",
     "FinalsClassifier",
     "FinalsStage",
     "UnknownRoundLabel",
@@ -61,5 +88,6 @@ __all__ = [
     "build_home_advantage_table",
     "calibration",
     "evaluate",
+    "murphy_decomposition",
     "brier_score",
 ]

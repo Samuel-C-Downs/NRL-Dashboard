@@ -26,6 +26,9 @@ app = [
 dev = [
     "pytest>=8.0",
     "ruff>=0.4",
+    # The chart tests build plotly figures directly; they need no browser
+    # and no Streamlit, so plotly belongs in dev as well as app.
+    "plotly>=5.20",
 ]
 
 [project.scripts]
@@ -45,3 +48,6 @@ target-version = "py311"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# app/ is a Streamlit entry point rather than an installed package, so the
+# chart tests add it to sys.path themselves.
+pythonpath = ["src", "app"]

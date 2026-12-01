@@ -459,6 +459,54 @@ def build_home_advantage_table(fct_match: pd.DataFrame,
                        "is_derived"]]
 
 
+def murphy_decomposition(predicted: np.ndarray, actual: np.ndarray,
+                         bins: int = 10) -> dict:
+    """Split a Brier score into its two causes.
+
+        brier = reliability - resolution + uncertainty
+
+    reliability  calibration error. How far predictions sat from what
+                 actually happened in each band. LOWER is better; zero means
+                 perfectly honest probabilities.
+    resolution   discrimination. How far the outcomes in each band sat from
+                 the overall base rate. HIGHER is better; zero means the
+                 model separates nothing.
+    uncertainty  the base-rate variance of the outcomes. A property of the
+                 competition, not the model, and the reason Brier scores
+                 cannot be compared across eras of differing evenness.
+
+    Two models can post the same Brier for opposite reasons -- one honest
+    but uninformative, the other sharp but overconfident. This says which.
+    """
+    predicted = np.asarray(predicted, dtype=float)
+    actual = np.asarray(actual, dtype=float)
+    n = len(actual)
+    if n == 0:
+        return {}
+
+    base = actual.mean()
+    edges = np.linspace(0.0, 1.0, bins + 1)
+    idx = np.clip(np.digitize(predicted, edges[1:-1]), 0, bins - 1)
+
+    reliability = resolution = 0.0
+    for b in range(bins):
+        mask = idx == b
+        count = int(mask.sum())
+        if not count:
+            continue
+        mean_pred = predicted[mask].mean()
+        mean_act = actual[mask].mean()
+        reliability += count / n * (mean_pred - mean_act) ** 2
+        resolution += count / n * (mean_act - base) ** 2
+
+    return {
+        "reliability": float(reliability),
+        "resolution": float(resolution),
+        "uncertainty": float(base * (1 - base)),
+        "prediction_sd": float(predicted.std()),
+    }
+
+
 def evaluate(elo_history: pd.DataFrame, from_season: int | None = None,
              to_season: int | None = None) -> dict:
     """Score the predictions over a window of seasons.
@@ -493,7 +541,7 @@ def evaluate(elo_history: pd.DataFrame, from_season: int | None = None,
     decided = actual != 0.5
     correct = ((predicted > 0.5) == (actual > 0.5))[decided]
 
-    return {
+    out = {
         "matches": int(len(df)),
         "brier": float(((predicted - actual) ** 2).mean()),
         "log_loss": float(log_loss),
@@ -502,6 +550,8 @@ def evaluate(elo_history: pd.DataFrame, from_season: int | None = None,
         "mean_actual": float(actual.mean()),
         "bias": float(actual.mean() - predicted.mean()),
     }
+    out.update(murphy_decomposition(predicted, actual))
+    return out
 
 
 def brier_score(elo_history: pd.DataFrame) -> float:

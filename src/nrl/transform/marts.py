@@ -35,7 +35,9 @@ log = logging.getLogger(__name__)
 
 TABLES = ("dim_season", "dim_club", "dim_venue",
           "fct_match", "fct_team_match", "fct_match_other",
-          "fct_elo", "fct_elo_season", "dim_home_advantage")
+          "fct_elo", "fct_elo_season", "dim_home_advantage",
+          "fct_attack_defence", "fct_attack_defence_season",
+          "fct_score_model", "dim_score_fit", "fct_score_club")
 
 
 # ---------------------------------------------------------------------------

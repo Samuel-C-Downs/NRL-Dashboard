@@ -494,3 +494,98 @@ def test_implied_and_used_home_advantage_are_separate_columns():
     # model used still carries the old, high era in its window.
     assert table.loc[1991, "home_advantage_implied"] < 60
     assert table.loc[1991, "home_advantage"] > 80
+
+
+# --- Murphy decomposition -------------------------------------------------
+# Splits a Brier score into calibration error and discrimination, which k
+# pulls in opposite directions. Brier alone cannot say which side of the
+# optimum you are on.
+
+
+def test_calibrated_but_uninformative_model():
+    """Always predicting the base rate: honest, but separates nothing."""
+    import numpy as np
+
+    from nrl.transform import murphy_decomposition
+
+    rng = np.random.default_rng(1)
+    actual = (rng.random(4000) < 0.6).astype(float)
+    d = murphy_decomposition(np.full(4000, actual.mean()), actual)
+    assert d["reliability"] < 0.001
+    assert d["resolution"] < 0.001
+
+
+def test_perfect_model_has_full_resolution():
+    import numpy as np
+
+    from nrl.transform import murphy_decomposition
+
+    actual = np.array([1.0] * 500 + [0.0] * 500)
+    d = murphy_decomposition(actual.copy(), actual)
+    assert d["reliability"] < 1e-9
+    assert d["resolution"] == pytest.approx(d["uncertainty"], abs=1e-9)
+
+
+def test_overconfidence_shows_up_as_reliability():
+    """Stretching honest probabilities toward the extremes buys resolution
+    and costs calibration -- the exact trade k controls.
+
+    The fixture needs genuine uncertainty: outcomes are drawn FROM the true
+    probability, so reporting it is honest. (Reporting 0.65 for an outcome
+    that is always 1 would be underconfident, not honest, and would score
+    worse than an extreme forecast.)
+    """
+    import numpy as np
+
+    from nrl.transform import murphy_decomposition
+
+    rng = np.random.default_rng(3)
+    true_p = rng.uniform(0.2, 0.8, 20_000)
+    actual = (rng.random(20_000) < true_p).astype(float)
+
+    honest = true_p
+    stretched = np.clip(0.5 + (true_p - 0.5) * 2.5, 0.01, 0.99)
+
+    h = murphy_decomposition(honest, actual, bins=20)
+    o = murphy_decomposition(stretched, actual, bins=20)
+
+    # Overconfidence lands entirely in reliability.
+    assert o["reliability"] > 100 * h["reliability"], (h, o)
+    assert o["prediction_sd"] > h["prediction_sd"]
+
+    # And NOT in resolution: a monotone stretch preserves the ranking, and
+    # resolution measures only how well the model ranks. This is why the
+    # two components separate cleanly -- a miscalibrated model can still be
+    # perfectly discriminating, and recalibrating it costs nothing.
+    assert o["resolution"] == pytest.approx(h["resolution"], abs=0.002)
+
+
+def test_decomposition_reconstructs_the_brier_score():
+    """brier = reliability - resolution + uncertainty, by construction."""
+    import numpy as np
+
+    from nrl.transform import murphy_decomposition
+
+    rng = np.random.default_rng(5)
+    actual = (rng.random(3000) < 0.57).astype(float)
+    predicted = np.clip(actual * 0.5 + rng.random(3000) * 0.5, 0.02, 0.98)
+    d = murphy_decomposition(predicted, actual, bins=20)
+    brier = float(((predicted - actual) ** 2).mean())
+    rebuilt = d["reliability"] - d["resolution"] + d["uncertainty"]
+    # Binning makes this approximate rather than exact.
+    assert rebuilt == pytest.approx(brier, abs=0.01)
+
+
+def test_evaluate_includes_the_decomposition(resolver):
+    rows = [one("penrith", "parramatta", 12, match_id=i, match_seq=i)
+            for i in range(1, 41)]
+    metrics = evaluate(EloModel(resolver).run(frame(rows)))
+    for key in ("reliability", "resolution", "uncertainty", "prediction_sd"):
+        assert key in metrics
+
+
+def test_empty_decomposition_is_safe():
+    import numpy as np
+
+    from nrl.transform import murphy_decomposition
+    assert murphy_decomposition(np.array([]), np.array([])) == {}
