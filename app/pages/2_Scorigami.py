@@ -22,8 +22,10 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+import bootstrap  # noqa: F401  -- must precede any nrl import
 import charts
 import data as app_data
+import explain
 
 st.set_page_config(page_title="Scorigami", page_icon="🏉", layout="wide")
 
@@ -35,10 +37,7 @@ if not ready:
 dark = app_data.dark_mode()
 
 st.title("Scorigami")
-st.caption(
-    "A scoreline no NRL, NSWRFL or ARL match had ever finished on before. "
-    "Winner's score against loser's, so 24–12 and 12–24 are one scoreline."
-)
+explain.render(explain.PAGES["scorigami"])
 
 facts = app_data.scorigami_facts()
 if not facts:
@@ -145,7 +144,7 @@ with right:
 
 # --- saturation -----------------------------------------------------------
 
-st.subheader("Count of Scorigami's Observed Over Time")
+st.subheader("Running out of scorelines")
 saturation = app_data.scorigami_saturation()
 tab_total, tab_rate = st.tabs(["Running total", "New per season"])
 with tab_total:
@@ -162,29 +161,29 @@ st.caption(
 
 # --- what has never happened ----------------------------------------------
 
-# st.subheader("Scorelines that have never happened")
-# near = app_data.scorigami_gaps(*bounds, 60)
-# if near.empty:
-#     st.info("Every scoreline in this range has been played at least once.")
-# else:
-#     st.caption(
-#         f"{len(near):,} of them with a winning score of 60 or less, "
-#         "ordered by total points — the lowest-scoring gaps are the "
-#         "surprising ones, since a gap at 88–74 only means *not yet*."
-#     )
-#     near = near.head(40).copy()
-#     near["scoreline"] = (near["winner_score"].astype(str) + "–"
-#                          + near["loser_score"].astype(str))
-#     st.dataframe(
-#         near[["scoreline", "total_points", "margin"]],
-#         width="stretch", hide_index=True, height=320,
-#         column_config={
-#             "scoreline": "Never played",
-#             "total_points": st.column_config.NumberColumn("Total",
-#                                                           format="%d"),
-#             "margin": st.column_config.NumberColumn("Margin", format="%d"),
-#         },
-#     )
+st.subheader("Scorelines that have never happened")
+near = app_data.scorigami_gaps(*bounds, 60)
+if near.empty:
+    st.info("Every scoreline in this range has been played at least once.")
+else:
+    st.caption(
+        f"{len(near):,} of them with a winning score of 60 or less, "
+        "ordered by total points — the lowest-scoring gaps are the "
+        "surprising ones, since a gap at 88–74 only means *not yet*."
+    )
+    near = near.head(40).copy()
+    near["scoreline"] = (near["winner_score"].astype(str) + "–"
+                         + near["loser_score"].astype(str))
+    st.dataframe(
+        near[["scoreline", "total_points", "margin"]],
+        width="stretch", hide_index=True, height=320,
+        column_config={
+            "scoreline": "Never played",
+            "total_points": st.column_config.NumberColumn("Total",
+                                                          format="%d"),
+            "margin": st.column_config.NumberColumn("Margin", format="%d"),
+        },
+    )
 
 # --- the long tail --------------------------------------------------------
 

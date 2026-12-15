@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import streamlit as st
 
+import bootstrap  # noqa: F401  -- must precede any nrl import
 import charts
 import data as app_data
+import explain
 
 st.set_page_config(page_title="NRL Dashboard", page_icon="🏉",
                    layout="wide", initial_sidebar_state="expanded")
@@ -31,6 +33,8 @@ st.caption(
     f"{int(seasons['year'].max())}, scraped from Rugby League Project and "
     f"modelled three different ways."
 )
+
+explain.render(explain.PROJECT)
 
 first, second, third, fourth = st.columns(4)
 first.metric("Seasons", f"{len(seasons):,}")

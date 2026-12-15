@@ -20,8 +20,10 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+import bootstrap  # noqa: F401  -- must precede any nrl import
 import charts
 import data as app_data
+import explain
 
 st.set_page_config(page_title="Models", page_icon="🏉", layout="wide")
 
@@ -41,8 +43,27 @@ st.caption(
     "actually happened. Every prediction was made before its match."
 )
 
-tab_score, tab_where, tab_predict = st.tabs(
-    ["How good are they", "Where skill comes from", "Predict a match"])
+explain.render(explain.PAGES["models"])
+
+tab_how, tab_score, tab_where, tab_predict = st.tabs(
+    ["How they work", "How good are they", "Where skill comes from",
+     "Predict a match"])
+
+# --- how they work --------------------------------------------------------
+
+with tab_how:
+    st.markdown(
+        "Three models, deliberately different. Each sees less than you "
+        "might expect, and what each one cannot see is as much the point "
+        "as what it can."
+    )
+    for key in ("elo", "attack_defence", "score_model"):
+        item = explain.MODELS[key]
+        st.subheader(item.title)
+        explain.render(item)
+    st.divider()
+    st.subheader(explain.SCORING.title)
+    explain.render(explain.SCORING)
 
 # --- scorecard ------------------------------------------------------------
 
@@ -100,6 +121,13 @@ with tab_score:
                      "for separating good teams from bad."),
         },
     )
+    with st.expander("What these columns mean"):
+        for key in ("brier", "skill", "accuracy", "reliability",
+                    "resolution"):
+            item = explain.METRICS[key]
+            st.markdown(f"**{item.title}** — {item.plain}")
+            st.caption(item.detail)
+
     st.caption(
         "**brier = reliability − resolution + uncertainty.** Uncertainty is "
         f"{best['uncertainty']:.5f} for every model — it is a property of "

@@ -29,6 +29,7 @@ import duckdb
 import pandas as pd
 import streamlit as st
 
+import bootstrap  # noqa: F401  -- must precede any nrl import
 from nrl import queries as q
 from nrl.config import SILVER_DIR
 

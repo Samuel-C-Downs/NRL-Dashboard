@@ -1,0 +1,15 @@
+# Streamlit Cloud installs this file, then runs app/Home.py.
+#
+# The leading "." installs this repository itself, which is what makes
+# `import nrl` work -- the pipeline lives in src/ and is a real package, not
+# a loose folder. app/bootstrap.py is the fallback if that ever fails.
+.
+
+streamlit>=1.33
+plotly>=5.20
+
+# Declared by pyproject as well, but pinned here because a deployment should
+# not depend on another file's extras resolving correctly.
+pandas>=2.2
+pyarrow>=15.0
+duckdb>=0.10

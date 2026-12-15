@@ -13,8 +13,10 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+import bootstrap  # noqa: F401  -- must precede any nrl import
 import charts
 import data as app_data
+import explain
 import tables
 from nrl.queries import PROGRESSION_METRICS
 
@@ -30,6 +32,7 @@ seasons = app_data.seasons()
 current = app_data.latest_complete_season()
 
 st.title("Seasons")
+explain.render(explain.PAGES["seasons"])
 
 # --- pick a season --------------------------------------------------------
 

@@ -1,0 +1,16 @@
+# The charts carry their own validated palette and ask Streamlit which
+# surface they are being drawn on, so this file is what tells them.
+[theme]
+base = "light"
+primaryColor = "#257de0"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f7fa"
+textColor = "#191919"
+
+[server]
+# The warehouse is read-only Parquet committed to the repo; nothing is
+# uploaded, so the upload limit can be small.
+maxUploadSize = 5
+
+[browser]
+gatherUsageStats = false
