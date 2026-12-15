@@ -54,3 +54,28 @@ $RECYCLE.BIN/
 
 # Local scratch scripts -- remove this line if you want them tracked
 # scratch_*.py
+
+# Raw fetched HTML. Regenerable, large, and not ours to redistribute.
+data/bronze/
+
+# Built by scratch_build.py. Each table is a view over an ABSOLUTE path, so
+# the file only works on the machine that built it -- committing it ships
+# something broken. The app never opens it; it connects to the Parquet
+# directly with paths resolved at runtime.
+data/gold/*.duckdb
+
+# data/silver/ IS committed: it is the warehouse the deployed app reads.
+
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+.streamlit/secrets.toml
+*.log
+.DS_Store
+
