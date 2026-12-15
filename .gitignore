@@ -11,6 +11,7 @@ data/bronze/
 # artifacts to a GitHub Release instead.
 # data/silver/
 # data/gold/
+data/gold/
 
 # Scratch outputs
 data/tmp/

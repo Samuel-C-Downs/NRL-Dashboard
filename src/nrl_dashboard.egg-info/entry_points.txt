@@ -1,2 +1,0 @@
-[console_scripts]
-nrl = nrl.__main__:main

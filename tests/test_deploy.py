@@ -37,22 +37,44 @@ def run_isolated(code: str) -> subprocess.CompletedProcess:
     env.pop("NRL_DATA_DIR", None)
     return subprocess.run([sys.executable, "-c", code], env=env,
                           cwd=str(ROOT.parent), capture_output=True,
-                          text=True, timeout=120)
+                          text=True, encoding="utf-8", timeout=120)
 
 
-def test_nrl_is_not_importable_without_help():
-    """Guards the test below: if `nrl` imported anyway, that test would
-    pass without proving anything."""
-    result = run_isolated("import nrl")
-    assert result.returncode != 0
-    assert "No module named 'nrl'" in result.stderr
+def test_the_bootstrap_finds_src_when_nrl_is_missing(monkeypatch):
+    """The branch that matters, tested without depending on the ambient
+    environment.
+
+    An earlier version of this test tried to prove the point by launching a
+    subprocess with `src/` off the path and asserting `import nrl` failed.
+    That only works on a machine where the package is NOT installed. On a
+    development machine it is installed into the virtualenv with `pip
+    install -e .`, site-packages wins over any PYTHONPATH, `import nrl`
+    succeeds, and the test fails while the code is perfectly fine.
+
+    So the premise is simulated instead of arranged: make `find_spec`
+    report `nrl` as missing and check the function then locates the
+    project's own `src/`.
+    """
+    import importlib.util
+
+    import bootstrap
+
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name: None)
+
+    added = bootstrap.ensure_src_on_path()
+    assert added == ROOT / "src"
+    assert str(ROOT / "src") in sys.path
 
 
-def test_the_bootstrap_makes_nrl_importable():
-    result = run_isolated(
-        "import bootstrap; import nrl.queries as q; print(q.VIEWS[0])")
-    assert result.returncode == 0, result.stderr
-    assert result.stdout.strip()
+def test_the_bootstrap_reports_nothing_when_it_changed_nothing(monkeypatch):
+    import importlib.util
+
+    import bootstrap
+
+    monkeypatch.setattr(importlib.util, "find_spec",
+                        lambda name: object())
+    assert bootstrap.ensure_src_on_path() is None
 
 
 def test_the_bootstrap_is_a_no_op_when_the_package_is_installed():
@@ -61,7 +83,7 @@ def test_the_bootstrap_is_a_no_op_when_the_package_is_installed():
         [sys.executable, "-c",
          "import sys; sys.path.insert(0, %r); import bootstrap; "
          "print(bootstrap.ADDED)" % str(APP)],
-        capture_output=True, text=True, timeout=120,
+        capture_output=True, text=True, encoding="utf-8", timeout=120,
         env={**os.environ, "PYTHONPATH": f"{APP}{os.pathsep}{ROOT / 'src'}"})
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == "None"
@@ -69,7 +91,14 @@ def test_the_bootstrap_is_a_no_op_when_the_package_is_installed():
 
 @pytest.mark.parametrize("module", ["data", "charts", "tables", "explain"])
 def test_every_app_module_imports_on_a_bare_interpreter(module):
-    """Without src/ on the path, the way a deployment would start."""
+    """A smoke test on a fresh interpreter with only app/ on PYTHONPATH.
+
+    It does not prove the package is absent -- an installed `nrl` is still
+    reachable through site-packages, which no PYTHONPATH can hide. What it
+    does catch is the ordinary way these modules break: a syntax error, a
+    missing dependency, or an import that only resolved because something
+    earlier in the test session had already imported it.
+    """
     result = run_isolated(f"import bootstrap; import {module}")
     assert result.returncode == 0, result.stderr
 
@@ -80,7 +109,7 @@ def test_every_app_module_imports_on_a_bare_interpreter(module):
 def test_every_page_imports_the_bootstrap_before_nrl(page):
     """Streamlit runs only the selected page's script, so a deep link to a
     page cannot rely on the entry script having run first."""
-    lines = (APP / page).read_text().splitlines()
+    lines = (APP / page).read_text(encoding="utf-8").splitlines()
     positions = {}
     for i, line in enumerate(lines):
         if line.startswith("import bootstrap"):
@@ -96,7 +125,7 @@ def test_every_page_imports_the_bootstrap_before_nrl(page):
 
 
 def test_requirements_exists_and_installs_the_project():
-    text = (ROOT / "requirements.txt").read_text()
+    text = (ROOT / "requirements.txt").read_text(encoding="utf-8")
     lines = [l.strip() for l in text.splitlines()
              if l.strip() and not l.startswith("#")]
     assert "." in lines, "requirements.txt must install the repo itself"
@@ -106,7 +135,7 @@ def test_requirements_exists_and_installs_the_project():
 
 def test_the_streamlit_config_parses():
     config = tomllib.loads(
-        (ROOT / ".streamlit" / "config.toml").read_text())
+        (ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8"))
     assert "theme" in config
     assert config["theme"]["base"] in ("light", "dark")
 
@@ -114,17 +143,17 @@ def test_the_streamlit_config_parses():
 def test_the_duckdb_file_is_not_committed():
     """It stores each table as a view over an absolute path, so it works on
     the machine that built it and nowhere else."""
-    ignore = (ROOT / ".gitignore").read_text()
+    ignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
     assert "data/gold/*.duckdb" in ignore or "*.duckdb" in ignore
 
 
 def test_the_silver_warehouse_is_not_ignored():
     """It is the data the deployed app reads; ignoring it ships an empty
     dashboard."""
-    ignore = (ROOT / ".gitignore").read_text()
+    ignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
     assert "data/silver" not in ignore.replace("# data/silver", "")
 
 
 def test_bronze_is_ignored():
     """Raw fetched HTML: regenerable, large, and not ours to redistribute."""
-    assert "data/bronze/" in (ROOT / ".gitignore").read_text()
+    assert "data/bronze/" in (ROOT / ".gitignore").read_text(encoding="utf-8")
